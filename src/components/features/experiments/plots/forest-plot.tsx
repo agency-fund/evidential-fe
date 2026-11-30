@@ -107,6 +107,11 @@ const ROW_HEIGHT = 64;
 const HEADER_HEIGHT = 26;
 // Height of the XAxis for use in the total chart height calculation.
 const X_AXIS_HEIGHT = 28;
+// Evenly spaced ticks across the x-axis, including both ends.
+const X_EVEN_TICK_COUNT = 5;
+// Drop an even tick that sits this close to 0, as a fraction of the axis width, so its label
+// does not collide with the baseline tick.
+const ZERO_TICK_MIN_GAP_FRACTION = 0.1;
 
 // Calculate the total width of the stats table info we'll render alongside each arm tick.
 function getYAxisCustomContentWidthPx(isFrequentist: boolean, nameWidthPxOverride?: number) {
@@ -125,6 +130,21 @@ function getYAxisNameWidthPx(freqEffects?: EffectSizeData[], banditEffects?: Ban
   if (allArmEffects.length === 0) return defaultWidth;
   const maxArmNameLength = allArmEffects.reduce((max, e) => Math.max(max, e.armName.length), 0);
   return maxArmNameLength > 20 ? longerNameWidth : defaultWidth;
+}
+
+// Even ticks across [minX, maxX]. Frequentist plots also pin a tick at 0, dropping any even tick
+// that would sit within ZERO_TICK_MIN_GAP_FRACTION of it so the labels don't overlap.
+function xAxisTickValues(minX: number, maxX: number, includeZero: boolean): number[] {
+  const span = maxX - minX;
+  const evenTicks = Array.from(
+    { length: X_EVEN_TICK_COUNT },
+    (_, i) => minX + (i * span) / (X_EVEN_TICK_COUNT - 1),
+  );
+  if (!includeZero) return evenTicks;
+
+  const minGap = span * ZERO_TICK_MIN_GAP_FRACTION;
+  const ticks = minGap <= 0 ? evenTicks : evenTicks.filter((tick) => Math.abs(tick) >= minGap);
+  return [...new Set([0, ...ticks])].sort((a, b) => a - b);
 }
 
 type RechartsTickPropsWeUse = Pick<YAxisTickContentProps, 'index' | 'payload' | 'x' | 'y'>;
@@ -405,12 +425,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
       ]);
   const [minX, maxX] = computeAxisBounds(xAxisValues, minXProp, maxXProp);
 
-  // Space ticks evenly across the domain. For frequentist plots also include 0,
-  // but filter out duplicates, which can occur when the effect is 0.
-  const basePoints = isFrequentist ? [0] : [];
-  const xGridPoints = [...basePoints, ...[0, 1, 2, 3, 4].map((i) => minX + (i * (maxX - minX)) / 4)]
-    .sort((a, b) => a - b)
-    .filter((value, index, self) => self.indexOf(value) === index);
+  const xGridPoints = xAxisTickValues(minX, maxX, isFrequentist);
 
   // Adjust plot height based on the number of arms.
   const lenEffects = isFrequentist ? effectSizes.length : banditEffects!.length;
