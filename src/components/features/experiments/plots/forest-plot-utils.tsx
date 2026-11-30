@@ -93,6 +93,28 @@ export const getAlphaAndPower = (
 };
 
 /**
+ * Sort items into design-spec arm order. Unknown arm ids stay at the end, in their original order.
+ * `undefined` is returned unchanged. An empty array is a list: it is sorted and stays empty.
+ * Spec list order is the persistence order (`arms.position`); the Arm API type has no position field.
+ */
+export function orderBySpecArmIds<T>(
+  items: T[] | undefined,
+  specArmIds: readonly string[],
+  getArmId: (item: T) => string,
+): T[] | undefined {
+  if (items === undefined || specArmIds.length === 0) return items;
+  const indexById = new Map(specArmIds.map((id, i) => [id, i]));
+  return [...items].sort((a, b) => {
+    const ai = indexById.get(getArmId(a));
+    const bi = indexById.get(getArmId(b));
+    if (ai === undefined && bi === undefined) return 0;
+    if (ai === undefined) return 1;
+    if (bi === undefined) return -1;
+    return ai - bi;
+  });
+}
+
+/**
  * Pre-computes effect size data for all metrics in a frequentist analysis.
  * Returns undefined for non-frequentist experiments (i.e. not FreqExperimentAnalysisResponse).
  *
@@ -430,6 +452,7 @@ export const getColorWithSignificance = (
 export const transformAnalysisForForestTimeseriesPlot = (
   analysisStates: AnalysisState[],
   metricName: string | undefined,
+  specArmIds: readonly string[] = [],
 ): {
   timeseriesData: TimeSeriesDataPoint[];
   armMetadata: ArmMetadata[];
@@ -527,7 +550,12 @@ export const transformAnalysisForForestTimeseriesPlot = (
   const maxDate = new Date(validStates[validStates.length - 1].updated_at);
   maxDate.setUTCHours(0, 0, 0, 0);
 
-  return { timeseriesData, armMetadata, minDate, maxDate };
+  return {
+    timeseriesData,
+    armMetadata: orderBySpecArmIds(armMetadata, specArmIds, (arm) => arm.id) ?? armMetadata,
+    minDate,
+    maxDate,
+  };
 };
 
 // Re-export the interfaces and types for backward compatibility

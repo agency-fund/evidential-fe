@@ -43,6 +43,7 @@ const COLORS = {
 } as const;
 
 interface ForestPlotProps {
+  /** Arm rows in design-spec order (spec index 0 is drawn at the top). */
   effectSizes?: EffectSizeData[];
   banditEffects?: BanditEffectData[];
   // If provided, use these values as hints for the x-axis domain.
@@ -388,7 +389,12 @@ function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipPr
   return null;
 }
 
-export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: maxXProp }: ForestPlotProps) {
+export function ForestPlot({
+  effectSizes: specEffectSizes,
+  banditEffects: specBanditEffects,
+  minX: minXProp,
+  maxX: maxXProp,
+}: ForestPlotProps) {
   // Our custom state gives us more control over the data to use in the tooltip vs the default props.
   const [tooltipState, setTooltipState] = useState<TooltipState>({ active: false, payload: null });
 
@@ -402,7 +408,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
   const handleHideTooltip = () => setTooltipState({ active: false, payload: null });
 
   // Only render if we have data
-  if ((!effectSizes && !banditEffects) || (effectSizes?.length === 0 && banditEffects?.length === 0)) {
+  if ((!specEffectSizes && !specBanditEffects) || (specEffectSizes?.length === 0 && specBanditEffects?.length === 0)) {
     return (
       <Callout.Root color={'orange'}>
         <Callout.Icon>
@@ -412,6 +418,10 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
       </Callout.Root>
     );
   }
+
+  // Recharts category Y draws index 0 at the bottom. Reverse so spec index 0 is at the top.
+  const effectSizes = specEffectSizes?.toReversed();
+  const banditEffects = specBanditEffects?.toReversed();
 
   const isFrequentist = effectSizes !== undefined;
   const isBandit = banditEffects !== undefined;
@@ -438,12 +448,14 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
   const yLeftAxisWidthPx = 10 + totalWidthPx;
 
   if (isFrequentist) {
-    const missingControlArm = effectSizes.find((e) => e.isBaseline && e.isMissingAllValues);
+    if (!specEffectSizes) return null;
+    const missingControlArm = specEffectSizes.find((e) => e.isBaseline && e.isMissingAllValues);
+    const baselineArm = specEffectSizes.find((e) => e.isBaseline) ?? specEffectSizes[0];
     // Filter arms with issues and create specific messages for each. Without control values, no arm has
     // statistical results, so a single message about the control replaces those warnings.
     const armsWithIssues = missingControlArm
-      ? effectSizes.filter((e) => e.isMissingAllValues && !e.isBaseline)
-      : effectSizes.filter((e) => e.isMissingAllValues || e.invalidStatTest);
+      ? specEffectSizes.filter((e) => e.isMissingAllValues && !e.isBaseline)
+      : specEffectSizes.filter((e) => e.isMissingAllValues || e.invalidStatTest);
     return (
       <Flex direction="column" gap="3">
         {missingControlArm ? (
@@ -480,7 +492,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
 
         <Box height={`${chartHeightPx}px`}>
           <Heading size="2" align="center">
-            Difference from {effectSizes[0].armName}
+            Difference from {baselineArm.armName}
           </Heading>
           <ResponsiveContainer width="100%" height="100%">
             <ScatterChart onMouseLeave={handleHideTooltip} margin={{ top: HEADER_HEIGHT, right: 32 }}>
@@ -514,7 +526,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                 style={COMMON_AXIS_STYLE}
                 dataKey={(dataPoint: EffectSizeData) => dataPoint.armName}
                 tick={(props: RechartsTickPropsWeUse) => {
-                  // The topmost tick is the last one in the effectSizes array (highest y position = lowest index in render order)
+                  // After reversing spec order, the last row is spec index 0, which sits at the top of the chart.
                   const isTopmost = props.index === effectSizes.length - 1;
                   return (
                     <CustomFreqYAxisTick
@@ -536,7 +548,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                   stroke={COLORS.BASELINE}
                   strokeWidth={6}
                   strokeDasharray="2 1"
-                  onMouseEnter={() => handleShowTooltip(effectSizes[0])}
+                  onMouseEnter={() => handleShowTooltip(baselineArm)}
                 />
               )}
 
