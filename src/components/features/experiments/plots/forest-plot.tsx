@@ -109,8 +109,8 @@ const HEADER_HEIGHT = 26;
 const X_AXIS_HEIGHT = 28;
 // Evenly spaced ticks across the x-axis, including both ends.
 const X_EVEN_TICK_COUNT = 5;
-// Drop an even tick that sits this close to 0, as a fraction of the axis width, so its label
-// does not collide with the baseline tick.
+// Hide the label (not the tick) of an even tick that sits this close to 0, as a fraction of the
+// axis width, so it does not collide with the baseline label.
 const ZERO_TICK_MIN_GAP_FRACTION = 0.1;
 
 // Calculate the total width of the stats table info we'll render alongside each arm tick.
@@ -132,19 +132,19 @@ function getYAxisNameWidthPx(freqEffects?: EffectSizeData[], banditEffects?: Ban
   return maxArmNameLength > 20 ? longerNameWidth : defaultWidth;
 }
 
-// Even ticks across [minX, maxX]. Frequentist plots also pin a tick at 0, dropping any even tick
-// that would sit within ZERO_TICK_MIN_GAP_FRACTION of it so the labels don't overlap.
+// Even ticks across [minX, maxX]. Frequentist plots also pin a tick at 0.
 function xAxisTickValues(minX: number, maxX: number, includeZero: boolean): number[] {
   const span = maxX - minX;
-  const evenTicks = Array.from(
-    { length: X_EVEN_TICK_COUNT },
-    (_, i) => minX + (i * span) / (X_EVEN_TICK_COUNT - 1),
-  );
+  const evenTicks = Array.from({ length: X_EVEN_TICK_COUNT }, (_, i) => minX + (i * span) / (X_EVEN_TICK_COUNT - 1));
   if (!includeZero) return evenTicks;
+  return [...new Set([0, ...evenTicks])].sort((a, b) => a - b);
+}
 
-  const minGap = span * ZERO_TICK_MIN_GAP_FRACTION;
-  const ticks = minGap <= 0 ? evenTicks : evenTicks.filter((tick) => Math.abs(tick) >= minGap);
-  return [...new Set([0, ...ticks])].sort((a, b) => a - b);
+// Blank a non-zero tick whose label would overlap the baseline "0".
+function formatXAxisTick(value: number, minX: number, maxX: number): string {
+  const minGap = (maxX - minX) * ZERO_TICK_MIN_GAP_FRACTION;
+  if (minGap > 0 && value !== 0 && Math.abs(value) < minGap) return '';
+  return formatValue(value);
 }
 
 type RechartsTickPropsWeUse = Pick<YAxisTickContentProps, 'index' | 'payload' | 'x' | 'y'>;
@@ -502,7 +502,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                 domain={[minX, maxX]}
                 style={COMMON_AXIS_STYLE}
                 ticks={xGridPoints} // use our own ticks due to auto rendering issues
-                tickFormatter={formatValue}
+                tickFormatter={(value: number) => formatXAxisTick(value, minX, maxX)}
               />
 
               {/* Use the left y-axis to display arm names with stats table */}
