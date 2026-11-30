@@ -30,6 +30,7 @@ import {
   getAlphaAndPower,
   isBanditAnalysis,
   isFrequentistAnalysis,
+  orderBySpecArmIds,
   precomputeBanditEffects,
   precomputeFreqEffectsByMetric,
   transformAnalysisForForestTimeseriesPlot,
@@ -374,6 +375,7 @@ export default function ExperimentViewPage() {
   const { design_spec, assign_summary, decision, impact } = experiment.config;
   const { alpha } = getAlphaAndPower(experiment.config); // undefined for non-frequentist experiments
   const { experiment_name, description, start_date, end_date, arms, design_url } = design_spec;
+  const specArmIds = arms.flatMap((arm) => (arm.arm_id ? [arm.arm_id] : []));
   const isFrequentistExperiment = isFrequentistSpec(design_spec);
   const contexts = isBanditSpec(design_spec) ? (design_spec.contexts ?? []) : [];
   const showTotalClusterCount = isClusteredPreassignedSpec(design_spec);
@@ -399,6 +401,7 @@ export default function ExperimentViewPage() {
   const { timeseriesData, armMetadata, minDate, maxDate } = transformAnalysisForForestTimeseriesPlot(
     analysisHistory,
     activeMetricName,
+    specArmIds,
   );
 
   return (
@@ -659,8 +662,14 @@ export default function ExperimentViewPage() {
 
                     {selectedAnalysisState.data && (
                       <ForestPlot
-                        effectSizes={activeMetricEffectSizes}
-                        banditEffects={selectedAnalysisState.banditEffects}
+                        effectSizes={
+                          activeMetricEffectSizes &&
+                          orderBySpecArmIds(activeMetricEffectSizes, specArmIds, (arm) => arm.armId)
+                        }
+                        banditEffects={
+                          selectedAnalysisState.banditEffects &&
+                          orderBySpecArmIds(selectedAnalysisState.banditEffects, specArmIds, (arm) => arm.armId)
+                        }
                         minX={ciBounds[0]}
                         maxX={ciBounds[1]}
                       />
