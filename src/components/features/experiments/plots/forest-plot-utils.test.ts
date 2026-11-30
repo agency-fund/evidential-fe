@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { FOREST_X_TICK_COUNT, computeFrequentistForestXAxis, evenAxisTicks } from './forest-plot-utils';
+import {
+  FOREST_X_TICK_COUNT,
+  computeFrequentistForestXAxis,
+  evenAxisTicks,
+  orderBySpecArmIds,
+} from './forest-plot-utils';
 
 describe('evenAxisTicks', () => {
   it('includes both ends and the requested count', () => {
@@ -64,5 +69,31 @@ describe('computeFrequentistForestXAxis', () => {
   it('uses a same-side historical hint to widen the domain', () => {
     const { maxX } = computeFrequentistForestXAxis([0, 1], undefined, 5);
     expect(maxX).toBeGreaterThanOrEqual(5);
+  });
+});
+
+describe('orderBySpecArmIds', () => {
+  it('sorts items into design-spec arm order', () => {
+    const items = [{ armId: 'a' }, { armId: 'b' }, { armId: 'c' }];
+    expect(orderBySpecArmIds(items, ['c', 'a', 'b'], (item) => item.armId).map((item) => item.armId)).toEqual([
+      'c',
+      'a',
+      'b',
+    ]);
+  });
+
+  it('keeps unknown arm ids after spec arms, in original order', () => {
+    const items = [{ armId: 'extra-2' }, { armId: 'b' }, { armId: 'extra-1' }, { armId: 'a' }];
+    expect(orderBySpecArmIds(items, ['a', 'b'], (item) => item.armId).map((item) => item.armId)).toEqual([
+      'a',
+      'b',
+      'extra-2',
+      'extra-1',
+    ]);
+  });
+
+  it('preserves original order when the spec list is empty', () => {
+    const items = [{ armId: 'b' }, { armId: 'a' }];
+    expect(orderBySpecArmIds(items, [], (item) => item.armId)).toEqual(items);
   });
 });
