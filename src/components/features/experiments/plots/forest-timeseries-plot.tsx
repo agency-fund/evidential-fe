@@ -11,7 +11,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 import {
   computeAxisBounds,
   hasConfidenceInterval,
@@ -40,7 +39,7 @@ interface ForestTimeseriesPlotProps {
 }
 
 // Custom tooltip for the timeseries
-interface CustomTimeseriesTooltipProps extends TooltipContentProps<ValueType, NameType> {
+interface CustomTimeseriesTooltipProps extends TooltipContentProps {
   armMetadata: ArmMetadata[];
   selectedArmId: string | null;
   confidenceLevel: number;

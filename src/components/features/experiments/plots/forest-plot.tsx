@@ -7,13 +7,13 @@ import {
   ResponsiveContainer,
   Scatter,
   ScatterChart,
+  ScatterPointItem,
   Tooltip,
   TooltipContentProps,
   XAxis,
   YAxis,
   YAxisTickContentProps,
 } from 'recharts';
-import { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 import {
   BanditEffectData,
   BASELINE_INDICATOR_COLOR,
@@ -30,7 +30,6 @@ import {
 import { useState } from 'react';
 
 import { HorizontalConfidenceInterval } from './horizontal-confidence-interval';
-import { ScatterPointItem } from 'recharts/types/cartesian/Scatter';
 
 // Color constants
 const COLORS = {
@@ -305,7 +304,7 @@ type ExtraTooltipProps = {
   state: TooltipState;
   onMouseLeave: () => void; // to hide the tooltip when cursor hovers over then leaves the card
 };
-type CustomTooltipProps = TooltipContentProps<ValueType, NameType> & Partial<ExtraTooltipProps>;
+type CustomTooltipProps = TooltipContentProps & Partial<ExtraTooltipProps>;
 
 function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipProps) {
   // If our custom state is overriding things, it must be active.

@@ -14,7 +14,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 import { MetricPowerAnalysis } from '@/api/methods.schemas';
 import { COMMON_AXIS_STYLE } from '@/components/features/experiments/plots/forest-plot-utils';
 
@@ -149,7 +148,7 @@ interface PowerCurveChartProps {
   onSelectSize?: (size: number) => void;
 }
 
-interface CurveTooltipProps extends TooltipContentProps<ValueType, NameType> {
+interface CurveTooltipProps extends TooltipContentProps {
   sizeLabel: string;
 }
 
