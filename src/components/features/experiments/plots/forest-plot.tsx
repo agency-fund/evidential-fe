@@ -92,7 +92,7 @@ const FREQ_COL_WIDTHS = {
   name: 88,
   mean: 72,
   diff: 72,
-  pct: 64,
+  pct: 68,
 } as const;
 
 // Column widths for bandit tick table (simpler: name, mean, std)
