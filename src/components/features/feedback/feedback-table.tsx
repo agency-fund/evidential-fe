@@ -86,6 +86,7 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
                   ))}
                 </Flex>
               </Table.Cell>
+              <Table.Cell>{feedback.author_email}</Table.Cell>
               <Table.Cell>{formatIsoDateTimeLocal(feedback.created_at)}</Table.Cell>
               <Table.Cell justify="center">
                 <FeedbackResolvedToggle feedback={feedback} />

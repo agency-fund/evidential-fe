@@ -11,8 +11,6 @@ import { invalidateFeedbackLists } from '@/components/features/feedback/feedback
 const defaultFormData = (): FeedbackFormData => ({
   text: '',
   tags: [],
-  visibility: 'private',
-  signed: true,
 });
 
 interface AddFeedbackDialogProps {
@@ -66,7 +64,7 @@ export function AddFeedbackDialog({ organizationId, open, onOpenChange }: AddFee
 
             {error ? <GenericErrorCallout title="Failed to send feedback" error={error} /> : null}
 
-            <FeedbackFormFields value={formData} onChange={setFormData} showPrivacyFields />
+            <FeedbackFormFields value={formData} onChange={setFormData} />
 
             <Flex gap="3" mt="4" justify="end">
               <Dialog.Close>

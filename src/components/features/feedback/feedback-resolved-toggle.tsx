@@ -1,5 +1,5 @@
 'use client';
-import { Badge, Flex, Switch, Text } from '@radix-ui/themes';
+import { Flex, Switch, Text } from '@radix-ui/themes';
 import { useUpdateFeedback } from '@/api/admin';
 import { FeedbackSummary } from '@/api/methods.schemas';
 import { invalidateFeedbackLists } from '@/components/features/feedback/feedback-utils';
@@ -18,14 +18,6 @@ export function FeedbackResolvedToggle({ feedback }: FeedbackResolvedToggleProps
   const handleToggle = async (resolved: boolean) => {
     await trigger({ resolved }, { throwOnError: false });
   };
-
-  {
-    return (
-      <Badge color={feedback.resolved ? 'green' : 'gray'} variant="soft">
-        {feedback.resolved ? 'Resolved' : 'Open'}
-      </Badge>
-    );
-  }
 
   return (
     <Flex direction="column" align="center" gap="1">

@@ -16,7 +16,6 @@ export interface FeedbackFormData {
 interface FeedbackFormFieldsProps {
   value: FeedbackFormData;
   onChange: (value: FeedbackFormData) => void;
-  showPrivacyFields: boolean;
 }
 
 export function FeedbackFormFields({ value, onChange }: FeedbackFormFieldsProps) {
