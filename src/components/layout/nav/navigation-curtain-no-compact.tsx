@@ -4,7 +4,7 @@ import { Box, Flex, Tooltip } from '@radix-ui/themes';
 import { useAuth } from '@/providers/auth-provider';
 import { usePathname } from 'next/navigation';
 import { useCurrentOrganization } from '@/providers/organization-provider';
-import { GearIcon, LightningBoltIcon, Link2Icon } from '@radix-ui/react-icons';
+import { ChatBubbleIcon, GearIcon, LightningBoltIcon, Link2Icon } from '@radix-ui/react-icons';
 import * as NavigationMenu from '@radix-ui/react-navigation-menu';
 import { NavLink } from '@/components/layout/nav/nav-link';
 
@@ -29,7 +29,10 @@ export const NavigationBarNoCompact = () => {
     { label: 'Integrations', href: '/integrations', icon: Link2Icon },
   ];
 
-  const utilityNavItems = [{ label: 'Settings', href: `/organizations/${org.current.id}`, icon: GearIcon }];
+  const utilityNavItems = [
+    { label: 'Settings', href: `/organizations/${org.current.id}`, icon: GearIcon },
+    { label: 'Feedback & Help', href: '/feedback', icon: ChatBubbleIcon },
+  ];
 
   return (
     <NavigationMenu.Root>

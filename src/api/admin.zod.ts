@@ -101,6 +101,72 @@ export const updateOrganizationWebhookBody = zod.object({
 	url: zod.string().max(updateOrganizationWebhookBodyUrlMax),
 });
 
+export const createFeedbackBodyTextMax = 5000;
+
+export const createFeedbackBodyTagsDefault = [];
+export const createFeedbackBodyTagsMax = 10;
+
+export const createFeedbackBodySignedDefault = true;
+
+export const createFeedbackBody = zod.object({
+	text: zod.string().min(1).max(createFeedbackBodyTextMax),
+	tags: zod
+		.array(
+			zod.enum([
+				"experiment_design",
+				"datasource_setup",
+				"experiment_tracking",
+				"assignments",
+				"integrations",
+				"organization_settings",
+				"bug",
+				"feature_request",
+				"help",
+				"other",
+			]),
+		)
+		.max(createFeedbackBodyTagsMax)
+		.default(createFeedbackBodyTagsDefault),
+	visibility: zod.enum(["private", "public_view", "public_edit"]).optional(),
+	signed: zod.boolean().default(createFeedbackBodySignedDefault),
+});
+
+export const updateFeedbackBodyTextMaxOne = 5000;
+
+export const updateFeedbackBodyTagsMaxOne = 10;
+
+export const updateFeedbackBody = zod.object({
+	text: zod
+		.union([zod.string().min(1).max(updateFeedbackBodyTextMaxOne), zod.null()])
+		.optional(),
+	tags: zod
+		.union([
+			zod
+				.array(
+					zod.enum([
+						"experiment_design",
+						"datasource_setup",
+						"experiment_tracking",
+						"assignments",
+						"integrations",
+						"organization_settings",
+						"bug",
+						"feature_request",
+						"help",
+						"other",
+					]),
+				)
+				.max(updateFeedbackBodyTagsMaxOne),
+			zod.null(),
+		])
+		.optional(),
+	visibility: zod
+		.union([zod.enum(["private", "public_view", "public_edit"]), zod.null()])
+		.optional(),
+	signed: zod.union([zod.boolean(), zod.null()]).optional(),
+	resolved: zod.union([zod.boolean(), zod.null()]).optional(),
+});
+
 export const addMemberToOrganizationBody = zod.object({
 	email: zod.string(),
 });
