@@ -7,14 +7,9 @@ import { XSpinner } from '@/components/ui/x-spinner';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { EmptyStateCard } from '@/components/ui/cards/empty-state-card';
 import { PaginationButtons } from '@/components/ui/pagination/pagination-buttons';
-import { EditFeedbackDialog } from '@/components/features/feedback/edit-feedback-dialog';
 import { DeleteFeedbackDialog } from '@/components/features/feedback/delete-feedback-dialog';
 import { FeedbackResolvedToggle } from '@/components/features/feedback/feedback-resolved-toggle';
-import {
-  FEEDBACK_TAG_LABELS,
-  FEEDBACK_VISIBILITY_CONFIG,
-  feedbackAuthorLabel,
-} from '@/components/features/feedback/feedback-utils';
+import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-utils';
 
 interface FeedbackTableProps {
   organizationId: string;
@@ -67,7 +62,6 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
             {allOrganizations ? <Table.ColumnHeaderCell>Organization</Table.ColumnHeaderCell> : null}
             <Table.ColumnHeaderCell>Feedback</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Tags</Table.ColumnHeaderCell>
-            <Table.ColumnHeaderCell justify="center">Visibility</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Submitted By</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Date</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell justify="center">Resolved</Table.ColumnHeaderCell>
@@ -92,21 +86,12 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
                   ))}
                 </Flex>
               </Table.Cell>
-              <Table.Cell justify="center">
-                <Badge color={FEEDBACK_VISIBILITY_CONFIG[feedback.visibility].color} variant="soft">
-                  {FEEDBACK_VISIBILITY_CONFIG[feedback.visibility].label}
-                </Badge>
-              </Table.Cell>
-              <Table.Cell>{feedbackAuthorLabel(feedback)}</Table.Cell>
               <Table.Cell>{formatIsoDateTimeLocal(feedback.created_at)}</Table.Cell>
               <Table.Cell justify="center">
                 <FeedbackResolvedToggle feedback={feedback} />
               </Table.Cell>
               <Table.Cell>
-                <Flex gap="2">
-                  {feedback.can_edit ? <EditFeedbackDialog feedback={feedback} /> : null}
-                  {feedback.can_delete ? <DeleteFeedbackDialog feedback={feedback} /> : null}
-                </Flex>
+                <DeleteFeedbackDialog feedback={feedback} />
               </Table.Cell>
             </Table.Row>
           ))}

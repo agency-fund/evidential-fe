@@ -516,8 +516,6 @@ export interface CreateFeedbackRequest {
 	text: string;
 	/** @maxItems 10 */
 	tags?: FeedbackTag[];
-	visibility?: FeedbackVisibility;
-	signed?: boolean;
 }
 
 export interface CreateOrganizationRequest {
@@ -797,17 +795,10 @@ export interface FeedbackSummary {
 	updated_at: string;
 	text: string;
 	tags: FeedbackTag[];
-	visibility: FeedbackVisibility;
-	signed: boolean;
 	resolved: boolean;
 	resolved_at: FeedbackSummaryResolvedAt;
 	author_email: FeedbackSummaryAuthorEmail;
 	author_deleted: boolean;
-	is_mine: boolean;
-	can_edit: boolean;
-	can_delete: boolean;
-	can_resolve: boolean;
-	can_change_privacy: boolean;
 }
 
 export type FeedbackTag = (typeof FeedbackTag)[keyof typeof FeedbackTag];
@@ -816,7 +807,7 @@ export type FeedbackTag = (typeof FeedbackTag)[keyof typeof FeedbackTag];
 export const FeedbackTag = {
 	experiment_design: "experiment_design",
 	datasource_setup: "datasource_setup",
-	experiment_tracking: "experiment_tracking",
+	experiment_analysis: "experiment_analysis",
 	assignments: "assignments",
 	integrations: "integrations",
 	organization_settings: "organization_settings",
@@ -824,16 +815,6 @@ export const FeedbackTag = {
 	feature_request: "feature_request",
 	help: "help",
 	other: "other",
-} as const;
-
-export type FeedbackVisibility =
-	(typeof FeedbackVisibility)[keyof typeof FeedbackVisibility];
-
-// eslint-disable-next-line @typescript-eslint/no-redeclare
-export const FeedbackVisibility = {
-	private: "private",
-	public_view: "public_view",
-	public_edit: "public_edit",
 } as const;
 
 export type FieldDescriptorExtraAnyOf = { [key: string]: string };
@@ -1842,22 +1823,8 @@ export interface UpdateExperimentRequest {
 	decision?: UpdateExperimentRequestDecision;
 }
 
-export type UpdateFeedbackRequestText = string | null;
-
-export type UpdateFeedbackRequestTags = FeedbackTag[] | null;
-
-export type UpdateFeedbackRequestVisibility = FeedbackVisibility | null;
-
-export type UpdateFeedbackRequestSigned = boolean | null;
-
-export type UpdateFeedbackRequestResolved = boolean | null;
-
 export interface UpdateFeedbackRequest {
-	text?: UpdateFeedbackRequestText;
-	tags?: UpdateFeedbackRequestTags;
-	visibility?: UpdateFeedbackRequestVisibility;
-	signed?: UpdateFeedbackRequestSigned;
-	resolved?: UpdateFeedbackRequestResolved;
+	resolved: boolean;
 }
 
 export type UpdateOrganizationRequestName = string | null;

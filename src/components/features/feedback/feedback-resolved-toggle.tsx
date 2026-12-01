@@ -19,7 +19,7 @@ export function FeedbackResolvedToggle({ feedback }: FeedbackResolvedToggleProps
     await trigger({ resolved }, { throwOnError: false });
   };
 
-  if (!feedback.can_resolve) {
+  {
     return (
       <Badge color={feedback.resolved ? 'green' : 'gray'} variant="soft">
         {feedback.resolved ? 'Resolved' : 'Open'}

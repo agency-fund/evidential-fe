@@ -24,38 +24,41 @@ export default function FeedbackPage() {
   const organizationId = orgContext.current.id;
 
   return (
-    <Flex direction="column" gap="4">
-      <Flex justify="between" align="center">
-        <Heading size="8">Feedback & Help</Heading>
-        <Button onClick={() => setAddDialogOpen(true)}>
-          <PlusIcon /> Add Feedback or Ask for Help
-        </Button>
-      </Flex>
-
-      <Flex align="center" gap="5">
-        <Text as="label" size="2">
-          <Flex gap="2" align="center">
-            <Switch checked={hideResolved} onCheckedChange={setHideResolved} />
-            Hide resolved
+    <>
+      {isPrivileged ? (
+        <Flex direction="column" gap="4">
+          <Flex justify="between" align="center">
+            <Heading size="8">Feedback & Help</Heading>
+            <Button onClick={() => setAddDialogOpen(true)}>
+              <PlusIcon /> Add Feedback or Ask for Help
+            </Button>
           </Flex>
-        </Text>
-        {isPrivileged ? (
-          <Text as="label" size="2">
-            <Flex gap="2" align="center">
-              <Switch checked={allOrganizations} onCheckedChange={setAllOrganizations} />
-              Show all organizations
-            </Flex>
-          </Text>
-        ) : null}
-      </Flex>
 
-      <FeedbackTable
-        organizationId={organizationId}
-        allOrganizations={isPrivileged && allOrganizations}
-        hideResolved={hideResolved}
-      />
+          <Flex align="center" gap="5">
+            <Text as="label" size="2">
+              <Flex gap="2" align="center">
+                <Switch checked={hideResolved} onCheckedChange={setHideResolved} />
+                Hide resolved
+              </Flex>
+            </Text>
+
+            <Text as="label" size="2">
+              <Flex gap="2" align="center">
+                <Switch checked={allOrganizations} onCheckedChange={setAllOrganizations} />
+                Show all organizations
+              </Flex>
+            </Text>
+          </Flex>
+
+          <FeedbackTable
+            organizationId={organizationId}
+            allOrganizations={isPrivileged && allOrganizations}
+            hideResolved={hideResolved}
+          />
+        </Flex>
+      ) : null}
 
       <AddFeedbackDialog organizationId={organizationId} open={addDialogOpen} onOpenChange={setAddDialogOpen} />
-    </Flex>
+    </>
   );
 }
