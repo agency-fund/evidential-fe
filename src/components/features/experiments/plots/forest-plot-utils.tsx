@@ -151,6 +151,9 @@ export const computeBoundsForMetric = (
       if (!effectSizes) continue;
 
       for (const effectSize of effectSizes) {
+        // The baseline arm is drawn as a point at 0; its own CI is not shown and
+        // must not pull the domain onto both sides of zero.
+        if (effectSize.isBaseline) continue;
         const { ci95Lower, ci95Upper } = effectSize;
         if (Number.isFinite(ci95Lower)) {
           minLower = minLower === undefined ? ci95Lower : Math.min(minLower, ci95Lower);
@@ -358,6 +361,100 @@ export const computeAxisBounds = (
 
   return [min, max];
 };
+
+/** Tick count for forest-plot x-axes, including both ends. */
+export const FOREST_X_TICK_COUNT = 5;
+const FOREST_X_TICK_GAPS = FOREST_X_TICK_COUNT - 1;
+/** Fraction of the data range added on the open side of 0 so CIs aren't flush against the last tick. */
+const FOREST_X_PADDING = 0.05;
+/** Extra domain past the first and last tick, as a fraction of the tick span, so a zero tick on
+ * the edge is not flush with the plot. */
+const FOREST_X_DOMAIN_PAD_FRACTION = 0.01;
+
+/** Round a step size up to 1, 2, 2.5, 5, or 10 times a power of ten. */
+function niceStepSize(rawStep: number): number {
+  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
+  const exp = Math.floor(Math.log10(rawStep));
+  const unit = Math.pow(10, exp);
+  const frac = rawStep / unit;
+  const niceFrac = frac <= 1 ? 1 : frac <= 2 ? 2 : frac <= 2.5 ? 2.5 : frac <= 5 ? 5 : 10;
+  return niceFrac * unit;
+}
+
+/** Evenly spaced ticks from minX to maxX, including both ends. */
+export function evenAxisTicks(minX: number, maxX: number, count: number = FOREST_X_TICK_COUNT): number[] {
+  if (count < 2) return [minX];
+  const span = maxX - minX;
+  return Array.from({ length: count }, (_, i) => minX + (i * span) / (count - 1));
+}
+
+/**
+ * Domain and ticks for a frequentist forest plot: five even ticks, one of which is 0.
+ * If every value is on the positive side of 0, 0 is the leftmost tick; if every value is
+ * negative, 0 is the rightmost tick; otherwise 0 is the even tick nearest the data's
+ * zero-crossing. The domain can extend a little past both end ticks so 0 is not flush with
+ * the plot edge.
+ */
+export function computeFrequentistForestXAxis(
+  values: number[],
+  minHint?: number,
+  maxHint?: number,
+): { minX: number; maxX: number; ticks: number[] } {
+  let min = Infinity;
+  let max = -Infinity;
+  for (const value of values) {
+    if (!Number.isFinite(value)) continue;
+    min = Math.min(min, value);
+    max = Math.max(max, value);
+  }
+
+  // The control marker is always at 0. Classify from the currently plotted values
+  // so a historical hint on the other side of 0 cannot turn a one-sided plot mixed.
+  if (min === Infinity) {
+    min = 0;
+    max = 1;
+  } else {
+    min = Math.min(min, 0);
+    max = Math.max(max, 0);
+  }
+
+  if (Math.abs(max - min) < 1e-12) {
+    min = -1;
+    max = 1;
+  }
+
+  let zeroIndex: number;
+  if (min === 0) {
+    zeroIndex = 0;
+  } else if (max === 0) {
+    zeroIndex = FOREST_X_TICK_GAPS;
+  } else {
+    const rawIndex = Math.round((FOREST_X_TICK_GAPS * (0 - min)) / (max - min));
+    zeroIndex = Math.min(FOREST_X_TICK_GAPS - 1, Math.max(1, rawIndex));
+  }
+
+  // Hints only expand the sides the classification already uses.
+  if (zeroIndex > 0 && minHint !== undefined && Number.isFinite(minHint)) min = Math.min(min, minHint);
+  if (zeroIndex < FOREST_X_TICK_GAPS && maxHint !== undefined && Number.isFinite(maxHint)) {
+    max = Math.max(max, maxHint);
+  }
+
+  const range = max - min;
+  const coverMin = zeroIndex === 0 ? 0 : min - range * FOREST_X_PADDING;
+  const coverMax = zeroIndex === FOREST_X_TICK_GAPS ? 0 : max + range * FOREST_X_PADDING;
+  const leftGaps = zeroIndex;
+  const rightGaps = FOREST_X_TICK_GAPS - zeroIndex;
+  const neededStep = Math.max(leftGaps > 0 ? -coverMin / leftGaps : 0, rightGaps > 0 ? coverMax / rightGaps : 0);
+  const step = niceStepSize(neededStep);
+
+  const ticks = Array.from({ length: FOREST_X_TICK_COUNT }, (_, i) => {
+    const value = (i - zeroIndex) * step;
+    return value === 0 ? 0 : value;
+  });
+  const tickSpan = ticks[ticks.length - 1] - ticks[0];
+  const pad = tickSpan * FOREST_X_DOMAIN_PAD_FRACTION;
+  return { minX: ticks[0] - pad, maxX: ticks[ticks.length - 1] + pad, ticks };
+}
 
 /**
  * Helper function to calculate x-axis jitter offset
