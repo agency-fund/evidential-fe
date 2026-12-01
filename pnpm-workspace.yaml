@@ -18,6 +18,7 @@ minimumReleaseAgeExclude:
 - '@next/swc-win32-x64-msvc@16.4.3'
 - eslint-config-next@16.4.3
 - next@16.4.3
+- recharts@3.11.3
 minimumReleaseAgeExcludePrune: true
 publicHoistPattern:
 - "*import-in-the-middle*"
