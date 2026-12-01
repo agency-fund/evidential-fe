@@ -2010,6 +2010,7 @@ export type ListAllFeedbackParams = {
 	resolved?: boolean | null;
 	organization_id?: string | null;
 	tag?: FeedbackTag | null;
+	untagged?: boolean;
 	/**
 	 * @minimum 1
 	 * @maximum 100

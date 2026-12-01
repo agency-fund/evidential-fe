@@ -8,6 +8,7 @@ import { FeedbackTable } from '@/components/features/feedback/feedback-table';
 import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-utils';
 
 const ALL = 'all';
+const NO_TAGS = 'none';
 
 const TAG_OPTIONS = Object.entries(FEEDBACK_TAG_LABELS) as [FeedbackTag, string][];
 
@@ -20,7 +21,8 @@ function FeedbackManager() {
 
   const organizations = orgsResponse?.items ?? [];
   const organizationId = organizationFilter === ALL ? undefined : organizationFilter;
-  const tag = tagFilter === ALL ? undefined : (tagFilter as FeedbackTag);
+  const untagged = tagFilter === NO_TAGS;
+  const tag = tagFilter === ALL || untagged ? undefined : (tagFilter as FeedbackTag);
 
   return (
     <Flex direction="column" gap="4">
@@ -50,6 +52,8 @@ function FeedbackManager() {
           <Select.Trigger />
           <Select.Content position="popper">
             <Select.Item value={ALL}>All tags</Select.Item>
+            <Select.Item value={NO_TAGS}>No tags</Select.Item>
+            <Select.Separator />
             {TAG_OPTIONS.map(([value, label]) => (
               <Select.Item key={value} value={value}>
                 {label}
@@ -59,7 +63,7 @@ function FeedbackManager() {
         </Select.Root>
       </Flex>
 
-      <FeedbackTable organizationId={organizationId} tag={tag} hideResolved={hideResolved} />
+      <FeedbackTable organizationId={organizationId} tag={tag} untagged={untagged} hideResolved={hideResolved} />
     </Flex>
   );
 }

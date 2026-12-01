@@ -15,11 +15,12 @@ import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-uti
 interface FeedbackTableProps {
   organizationId?: string;
   tag?: FeedbackTag;
+  untagged: boolean;
   hideResolved: boolean;
 }
 
-export function FeedbackTable({ organizationId, tag, hideResolved }: FeedbackTableProps) {
-  const pagination = usePagination({ resetKey: `${organizationId}:${tag}:${hideResolved}` });
+export function FeedbackTable({ organizationId, tag, untagged, hideResolved }: FeedbackTableProps) {
+  const pagination = usePagination({ resetKey: `${organizationId}:${tag}:${untagged}:${hideResolved}` });
 
   const { data, isLoading, error } = useListAllFeedback(
     {
@@ -28,13 +29,14 @@ export function FeedbackTable({ organizationId, tag, hideResolved }: FeedbackTab
       resolved: hideResolved ? false : undefined,
       organization_id: organizationId,
       tag,
+      untagged: untagged || undefined,
     },
     { swr: { keepPreviousData: true } },
   );
 
   const items = data?.items ?? [];
   const nextPageToken = data?.next_page_token ?? '';
-  const isFiltered = organizationId !== undefined || tag !== undefined;
+  const isFiltered = organizationId !== undefined || tag !== undefined || untagged;
   const openOrAllTitle = hideResolved ? 'No open feedback' : 'No feedback yet';
   const emptyTitle = isFiltered ? 'No matching feedback' : openOrAllTitle;
 
