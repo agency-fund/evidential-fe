@@ -29,7 +29,7 @@ import {
   POSITIVE_COLOR,
   POSITIVE_LIGHT_COLOR,
 } from './forest-plot-utils';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { HorizontalConfidenceInterval } from './horizontal-confidence-interval';
 
@@ -104,6 +104,22 @@ const BANDIT_COL_WIDTHS = {
   std: 72,
 } as const;
 
+// The arm-name column grows to the widest rendered name and stops here. Wider names truncate.
+const LONGER_NAME_WIDTH_PX = 180;
+// Glyphs can be a fraction wider than the box that holds them, which is enough to trip
+// text-overflow. This slack also keeps the last letter off the column rule.
+const NAME_WIDTH_SLACK_PX = 4;
+
+// Off-screen so measuring the names cannot change the chart layout or the page scrollbar.
+const ARM_NAME_PROBE_STYLE = {
+  position: 'fixed',
+  left: -10000,
+  top: 0,
+  visibility: 'hidden',
+  pointerEvents: 'none',
+  whiteSpace: 'nowrap',
+} as const;
+
 // Height of each row in the custom tick table.
 const ROW_HEIGHT = 64;
 // Height of the header attached to the topmost (last) row in the custom tick table.
@@ -120,14 +136,10 @@ function getYAxisCustomContentWidthPx(isFrequentist: boolean, nameWidthPxOverrid
   return BANDIT_COL_WIDTHS.mean + BANDIT_COL_WIDTHS.std + nameWidth;
 }
 
-// Used to coarsely adjust the width of the left Y-axis based on the length of the arm names.
-function getYAxisNameWidthPx(freqEffects?: EffectSizeData[], banditEffects?: BanditEffectData[]) {
-  const longerNameWidth = 180;
-  const defaultWidth = freqEffects ? FREQ_COL_WIDTHS.name : BANDIT_COL_WIDTHS.name;
-  const allArmEffects = freqEffects ?? banditEffects ?? [];
-  if (allArmEffects.length === 0) return defaultWidth;
-  const maxArmNameLength = allArmEffects.reduce((max, e) => Math.max(max, e.armName.length), 0);
-  return maxArmNameLength > 20 ? longerNameWidth : defaultWidth;
+// Fit the widest rendered arm name, without shrinking below the default column or growing past the cap.
+function fitArmNameColumnWidthPx(measuredWidthPx: number, defaultWidthPx: number): number {
+  if (!Number.isFinite(measuredWidthPx) || measuredWidthPx <= 0) return defaultWidthPx;
+  return Math.min(LONGER_NAME_WIDTH_PX, Math.max(defaultWidthPx, Math.ceil(measuredWidthPx + NAME_WIDTH_SLACK_PX)));
 }
 
 function banditForestXAxis(values: number[], minHint?: number, maxHint?: number) {
@@ -376,6 +388,43 @@ function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipPr
   return null;
 }
 
+// Recharts needs the Y-axis width as a number, and each arm row is its own foreignObject,
+// so the name column cannot size itself with CSS. Measure the same Text the table renders.
+interface ArmNameProbeProps {
+  names: string[];
+  defaultWidthPx: number;
+  onWidth: (widthPx: number) => void;
+}
+
+function ArmNameProbe({ names, defaultWidthPx, onWidth }: ArmNameProbeProps) {
+  const probeRef = useRef<HTMLDivElement>(null);
+  const namesKey = names.join('\u0000');
+
+  useLayoutEffect(() => {
+    const probe = probeRef.current;
+    if (!probe) return;
+
+    const measure = () => {
+      const measured = Math.max(0, ...Array.from(probe.children, (child) => child.getBoundingClientRect().width));
+      onWidth(fitArmNameColumnWidthPx(measured, defaultWidthPx));
+    };
+
+    measure();
+    document.fonts.addEventListener('loadingdone', measure);
+    return () => document.fonts.removeEventListener('loadingdone', measure);
+  }, [namesKey, defaultWidthPx, onWidth]);
+
+  return (
+    <div ref={probeRef} aria-hidden style={ARM_NAME_PROBE_STYLE}>
+      {names.map((name, index) => (
+        <Text key={`${index}:${name}`} as="div" size="3" style={{ width: 'max-content', whiteSpace: 'nowrap' }}>
+          {name}
+        </Text>
+      ))}
+    </div>
+  );
+}
+
 export function ForestPlot({
   effectSizes: specEffectSizes,
   banditEffects: specBanditEffects,
@@ -384,6 +433,9 @@ export function ForestPlot({
 }: ForestPlotProps) {
   // Our custom state gives us more control over the data to use in the tooltip vs the default props.
   const [tooltipState, setTooltipState] = useState<TooltipState>({ active: false, payload: null });
+  const armNames = (specEffectSizes ?? specBanditEffects ?? []).map((effect) => effect.armName);
+  const defaultNameWidthPx = specEffectSizes ? FREQ_COL_WIDTHS.name : BANDIT_COL_WIDTHS.name;
+  const [nameWidthPx, setNameWidthPx] = useState<number>(defaultNameWidthPx);
 
   const handleShowTooltip = (payload: EffectSizeData | BanditEffectData | null) => {
     setTooltipState({ active: true, payload });
@@ -437,7 +489,6 @@ export function ForestPlot({
   const chartHeightPx = ROW_HEIGHT * lenEffects + HEADER_HEIGHT + X_AXIS_HEIGHT;
 
   // Calculate various dimensions for sizing the Y-axis and its contents.
-  const nameWidthPx = getYAxisNameWidthPx(effectSizes, banditEffects);
   const totalWidthPx = getYAxisCustomContentWidthPx(isFrequentist, nameWidthPx);
   // Use wider axis to accommodate the table display, with extra padding for the actual tick mark.
   const yLeftAxisWidthPx = 10 + totalWidthPx;
@@ -453,6 +504,7 @@ export function ForestPlot({
       : specEffectSizes.filter((e) => e.isMissingAllValues || e.invalidStatTest);
     return (
       <Flex direction="column" gap="3">
+        <ArmNameProbe names={armNames} defaultWidthPx={defaultNameWidthPx} onWidth={setNameWidthPx} />
         {missingControlArm ? (
           <Callout.Root color="orange" size="1">
             <Callout.Icon>
@@ -609,6 +661,7 @@ export function ForestPlot({
   } else if (isBandit) {
     return (
       <Flex direction="column" gap="3">
+        <ArmNameProbe names={armNames} defaultWidthPx={defaultNameWidthPx} onWidth={setNameWidthPx} />
         <Box height={`${chartHeightPx}px`}>
           <Heading size="2" align="center">
             Estimated Average Outcomes Given Observations So Far
