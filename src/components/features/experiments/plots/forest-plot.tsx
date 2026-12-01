@@ -19,6 +19,8 @@ import {
   BASELINE_INDICATOR_COLOR,
   COMMON_AXIS_STYLE,
   computeAxisBounds,
+  computeFrequentistForestXAxis,
+  evenAxisTicks,
   CONTROL_COLOR,
   DEFAULT_POINT_COLOR,
   EffectSizeData,
@@ -107,11 +109,6 @@ const ROW_HEIGHT = 64;
 const HEADER_HEIGHT = 26;
 // Height of the XAxis for use in the total chart height calculation.
 const X_AXIS_HEIGHT = 28;
-// Evenly spaced ticks across the x-axis, including both ends.
-const X_EVEN_TICK_COUNT = 5;
-// Hide the label (not the tick) of an even tick that sits this close to 0, as a fraction of the
-// axis width, so it does not collide with the baseline label.
-const ZERO_TICK_MIN_GAP_FRACTION = 0.1;
 
 // Calculate the total width of the stats table info we'll render alongside each arm tick.
 function getYAxisCustomContentWidthPx(isFrequentist: boolean, nameWidthPxOverride?: number) {
@@ -132,19 +129,9 @@ function getYAxisNameWidthPx(freqEffects?: EffectSizeData[], banditEffects?: Ban
   return maxArmNameLength > 20 ? longerNameWidth : defaultWidth;
 }
 
-// Even ticks across [minX, maxX]. Frequentist plots also pin a tick at 0.
-function xAxisTickValues(minX: number, maxX: number, includeZero: boolean): number[] {
-  const span = maxX - minX;
-  const evenTicks = Array.from({ length: X_EVEN_TICK_COUNT }, (_, i) => minX + (i * span) / (X_EVEN_TICK_COUNT - 1));
-  if (!includeZero) return evenTicks;
-  return [...new Set([0, ...evenTicks])].sort((a, b) => a - b);
-}
-
-// Blank a non-zero tick whose label would overlap the baseline "0".
-function formatXAxisTick(value: number, minX: number, maxX: number): string {
-  const minGap = (maxX - minX) * ZERO_TICK_MIN_GAP_FRACTION;
-  if (minGap > 0 && value !== 0 && Math.abs(value) < minGap) return '';
-  return formatValue(value);
+function banditForestXAxis(values: number[], minHint?: number, maxHint?: number) {
+  const [minX, maxX] = computeAxisBounds(values, minHint, maxHint);
+  return { minX, maxX, ticks: evenAxisTicks(minX, maxX) };
 }
 
 type RechartsTickPropsWeUse = Pick<YAxisTickContentProps, 'index' | 'payload' | 'x' | 'y'>;
@@ -416,16 +403,24 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
   const isFrequentist = effectSizes !== undefined;
   const isBandit = banditEffects !== undefined;
 
-  // Flatten effect sizes into array of CI bounds for axis calculation
+  // Flatten effect sizes into array of CI bounds for axis calculation.
+  // Skip the baseline arm's CI: it is not drawn, and including it would stretch the domain
+  // symmetrically around 0 even when every treatment interval sits on one side.
   const xAxisValues = isFrequentist
-    ? effectSizes.flatMap((d) => [d.absDifference, d.ci95Lower, d.ci95Upper])
+    ? effectSizes.flatMap((d) =>
+        d.isBaseline || !Number.isFinite(d.ci95) ? [d.absDifference] : [d.absDifference, d.ci95Lower, d.ci95Upper],
+      )
     : banditEffects!.flatMap((d) => [
         Math.min(d.postPredabsCI95Lower, d.priorPredabsCI95Lower),
         Math.max(d.postPredabsCI95Upper, d.priorPredabsCI95Upper),
       ]);
-  const [minX, maxX] = computeAxisBounds(xAxisValues, minXProp, maxXProp);
-
-  const xGridPoints = xAxisTickValues(minX, maxX, isFrequentist);
+  const {
+    minX,
+    maxX,
+    ticks: xGridPoints,
+  } = isFrequentist
+    ? computeFrequentistForestXAxis(xAxisValues, minXProp, maxXProp)
+    : banditForestXAxis(xAxisValues, minXProp, maxXProp);
 
   // Adjust plot height based on the number of arms.
   const lenEffects = isFrequentist ? effectSizes.length : banditEffects!.length;
@@ -502,7 +497,7 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                 domain={[minX, maxX]}
                 style={COMMON_AXIS_STYLE}
                 ticks={xGridPoints} // use our own ticks due to auto rendering issues
-                tickFormatter={(value: number) => formatXAxisTick(value, minX, maxX)}
+                tickFormatter={formatValue}
               />
 
               {/* Use the left y-axis to display arm names with stats table */}
