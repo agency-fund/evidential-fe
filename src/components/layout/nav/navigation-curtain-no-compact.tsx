@@ -14,9 +14,7 @@ export const NavigationBarNoCompact = () => {
   // Manual overide of isOpen state as nav-link children control width of nav
   const isOpen = true;
   const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
-  const auth = useAuth();
-  const { isAuthenticated } = auth;
-  const isPrivileged = auth.isAuthenticated && auth.isPrivileged;
+  const { isAuthenticated } = useAuth();
   const pathname = usePathname();
   const org = useCurrentOrganization();
 
@@ -37,10 +35,10 @@ export const NavigationBarNoCompact = () => {
   const utilityNavItems = [
     { label: 'Settings', href: `/organizations/${org.current.id}`, icon: GearIcon },
     {
-      label: 'Feedback & Help',
+      label: 'Send Feedback',
       href: '/feedback',
       icon: ChatBubbleIcon,
-      onAction: isPrivileged ? undefined : () => setFeedbackDialogOpen(true),
+      onAction: () => setFeedbackDialogOpen(true),
     },
   ];
 
@@ -76,7 +74,7 @@ export const NavigationBarNoCompact = () => {
                 <Tooltip content={item.label} side="right">
                   <NavLink
                     href={item.href}
-                    isActive={isActive(item.href)}
+                    isActive={!item.onAction && isActive(item.href)}
                     label={item.label}
                     icon={item.icon}
                     isOpen={isOpen}
@@ -88,13 +86,11 @@ export const NavigationBarNoCompact = () => {
           </Flex>
         </NavigationMenu.List>
       </Flex>
-      {!isPrivileged && (
-        <AddFeedbackDialog
-          organizationId={org.current.id}
-          open={feedbackDialogOpen}
-          onOpenChange={setFeedbackDialogOpen}
-        />
-      )}
+      <AddFeedbackDialog
+        organizationId={org.current.id}
+        open={feedbackDialogOpen}
+        onOpenChange={setFeedbackDialogOpen}
+      />
     </NavigationMenu.Root>
   );
 };

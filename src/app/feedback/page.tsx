@@ -1,71 +1,73 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { Button, Flex, Heading, Switch, Text } from '@radix-ui/themes';
-import { PlusIcon } from '@radix-ui/react-icons';
-import { useAuth } from '@/providers/auth-provider';
-import { useCurrentOrganization } from '@/providers/organization-provider';
-import { XSpinner } from '@/components/ui/x-spinner';
-import { AddFeedbackDialog } from '@/components/features/feedback/add-feedback-dialog';
+import { useState } from 'react';
+import { Flex, Heading, Select, Switch, Text } from '@radix-ui/themes';
+import { useListOrganizations } from '@/api/admin';
+import { FeedbackTag, ListOrganizationsScope } from '@/api/methods.schemas';
+import RequirePrivileged from '@/components/require-privileged';
 import { FeedbackTable } from '@/components/features/feedback/feedback-table';
+import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-utils';
 
-export default function FeedbackPage() {
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+const ALL = 'all';
+
+const TAG_OPTIONS = Object.entries(FEEDBACK_TAG_LABELS) as [FeedbackTag, string][];
+
+function FeedbackManager() {
   const [hideResolved, setHideResolved] = useState(false);
-  const [allOrganizations, setAllOrganizations] = useState(false);
-  const auth = useAuth();
-  const orgContext = useCurrentOrganization();
+  const [organizationFilter, setOrganizationFilter] = useState(ALL);
+  const [tagFilter, setTagFilter] = useState(ALL);
 
-  const router = useRouter();
+  const { data: orgsResponse } = useListOrganizations({ scope: ListOrganizationsScope.all, page_size: 100 });
 
-  const isPrivileged = auth.isAuthenticated && auth.isPrivileged;
-
-  useEffect(() => {
-    if (!isPrivileged) router.replace('/');
-  }, [isPrivileged, router]);
-
-  if (!isPrivileged) return null;
-
-  if (orgContext === null) {
-    return <XSpinner message="Loading organization…" />;
-  }
-
-  const organizationId = orgContext.current.id;
+  const organizations = orgsResponse?.items ?? [];
+  const organizationId = organizationFilter === ALL ? undefined : organizationFilter;
+  const tag = tagFilter === ALL ? undefined : (tagFilter as FeedbackTag);
 
   return (
-    <>
-      <Flex direction="column" gap="4">
-        <Flex justify="between" align="center">
-          <Heading size="8">Feedback & Help</Heading>
-          <Button onClick={() => setAddDialogOpen(true)}>
-            <PlusIcon /> Add Feedback or Ask for Help
-          </Button>
-        </Flex>
+    <Flex direction="column" gap="4">
+      <Heading size="8">Manage Feedback</Heading>
 
-        <Flex align="center" gap="5">
-          <Text as="label" size="2">
-            <Flex gap="2" align="center">
-              <Switch checked={hideResolved} onCheckedChange={setHideResolved} />
-              Hide resolved
-            </Flex>
-          </Text>
+      <Flex align="center" gap="5" wrap="wrap">
+        <Text as="label" size="2">
+          <Flex gap="2" align="center">
+            <Switch checked={hideResolved} onCheckedChange={setHideResolved} />
+            Hide resolved
+          </Flex>
+        </Text>
 
-          <Text as="label" size="2">
-            <Flex gap="2" align="center">
-              <Switch checked={allOrganizations} onCheckedChange={setAllOrganizations} />
-              Show all organizations
-            </Flex>
-          </Text>
-        </Flex>
+        <Select.Root value={organizationFilter} onValueChange={setOrganizationFilter}>
+          <Select.Trigger />
+          <Select.Content position="popper">
+            <Select.Item value={ALL}>All organizations</Select.Item>
+            {organizations.map((org) => (
+              <Select.Item key={org.id} value={org.id}>
+                {org.name}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
 
-        <FeedbackTable
-          organizationId={organizationId}
-          allOrganizations={allOrganizations}
-          hideResolved={hideResolved}
-        />
+        <Select.Root value={tagFilter} onValueChange={setTagFilter}>
+          <Select.Trigger />
+          <Select.Content position="popper">
+            <Select.Item value={ALL}>All tags</Select.Item>
+            {TAG_OPTIONS.map(([value, label]) => (
+              <Select.Item key={value} value={value}>
+                {label}
+              </Select.Item>
+            ))}
+          </Select.Content>
+        </Select.Root>
       </Flex>
 
-      <AddFeedbackDialog organizationId={organizationId} open={addDialogOpen} onOpenChange={setAddDialogOpen} />
-    </>
+      <FeedbackTable organizationId={organizationId} tag={tag} hideResolved={hideResolved} />
+    </Flex>
+  );
+}
+
+export default function FeedbackPage() {
+  return (
+    <RequirePrivileged>
+      <FeedbackManager />
+    </RequirePrivileged>
   );
 }

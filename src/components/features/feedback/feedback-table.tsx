@@ -1,6 +1,7 @@
 'use client';
 import { Badge, Flex, Table, Text } from '@radix-ui/themes';
-import { useListAllFeedback, useListOrganizationFeedback } from '@/api/admin';
+import { useListAllFeedback } from '@/api/admin';
+import { FeedbackTag } from '@/api/methods.schemas';
 import { usePagination } from '@/providers/use-pagination';
 import { formatIsoDateTimeLocal } from '@/services/date-utils';
 import { XSpinner } from '@/components/ui/x-spinner';
@@ -12,30 +13,30 @@ import { FeedbackResolvedToggle } from '@/components/features/feedback/feedback-
 import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-utils';
 
 interface FeedbackTableProps {
-  organizationId: string;
-  // Privileged users only: lists feedback from every organization.
-  allOrganizations: boolean;
+  organizationId?: string;
+  tag?: FeedbackTag;
   hideResolved: boolean;
 }
 
-export function FeedbackTable({ organizationId, allOrganizations, hideResolved }: FeedbackTableProps) {
-  const pagination = usePagination({ resetKey: `${organizationId}:${allOrganizations}:${hideResolved}` });
+export function FeedbackTable({ organizationId, tag, hideResolved }: FeedbackTableProps) {
+  const pagination = usePagination({ resetKey: `${organizationId}:${tag}:${hideResolved}` });
 
-  const params = {
-    page_size: pagination.pageSize,
-    page_token: pagination.currentPageToken,
-    resolved: hideResolved ? false : undefined,
-  };
-  const organizationFeedback = useListOrganizationFeedback(organizationId, params, {
-    swr: { keepPreviousData: true, enabled: !allOrganizations },
-  });
-  const allFeedback = useListAllFeedback(params, {
-    swr: { keepPreviousData: true, enabled: allOrganizations },
-  });
+  const { data, isLoading, error } = useListAllFeedback(
+    {
+      page_size: pagination.pageSize,
+      page_token: pagination.currentPageToken,
+      resolved: hideResolved ? false : undefined,
+      organization_id: organizationId,
+      tag,
+    },
+    { swr: { keepPreviousData: true } },
+  );
 
-  const { data, isLoading, error } = allOrganizations ? allFeedback : organizationFeedback;
   const items = data?.items ?? [];
   const nextPageToken = data?.next_page_token ?? '';
+  const isFiltered = organizationId !== undefined || tag !== undefined;
+  const openOrAllTitle = hideResolved ? 'No open feedback' : 'No feedback yet';
+  const emptyTitle = isFiltered ? 'No matching feedback' : openOrAllTitle;
 
   if (error) {
     return <GenericErrorCallout title="Failed to fetch feedback" error={error as Error} />;
@@ -46,12 +47,7 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
   }
 
   if (items.length === 0 && !pagination.hasPreviousPage) {
-    return (
-      <EmptyStateCard
-        title={hideResolved ? 'No open feedback' : 'No feedback yet'}
-        description="Feedback and questions sent from this page will appear here."
-      />
-    );
+    return <EmptyStateCard title={emptyTitle} description="Feedback and questions from users will appear here." />;
   }
 
   return (
@@ -59,7 +55,7 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
       <Table.Root variant="surface">
         <Table.Header>
           <Table.Row>
-            {allOrganizations ? <Table.ColumnHeaderCell>Organization</Table.ColumnHeaderCell> : null}
+            <Table.ColumnHeaderCell>Organization</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Feedback</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Tags</Table.ColumnHeaderCell>
             <Table.ColumnHeaderCell>Submitted By</Table.ColumnHeaderCell>
@@ -71,7 +67,7 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
         <Table.Body>
           {items.map((feedback) => (
             <Table.Row key={feedback.id}>
-              {allOrganizations ? <Table.Cell>{feedback.organization_name}</Table.Cell> : null}
+              <Table.Cell>{feedback.organization_name}</Table.Cell>
               <Table.Cell minWidth="280px">
                 <Text size="2" style={{ whiteSpace: 'pre-wrap' }}>
                   {feedback.text}
@@ -86,7 +82,9 @@ export function FeedbackTable({ organizationId, allOrganizations, hideResolved }
                   ))}
                 </Flex>
               </Table.Cell>
-              <Table.Cell>{feedback.author_email}</Table.Cell>
+              <Table.Cell>
+                {feedback.author_deleted ? <Text color="gray">Deleted user</Text> : feedback.author_email}
+              </Table.Cell>
               <Table.Cell>{formatIsoDateTimeLocal(feedback.created_at)}</Table.Cell>
               <Table.Cell justify="center">
                 <FeedbackResolvedToggle feedback={feedback} />

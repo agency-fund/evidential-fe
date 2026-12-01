@@ -20,19 +20,23 @@ interface AddFeedbackDialogProps {
 }
 
 export function AddFeedbackDialog({ organizationId, open, onOpenChange }: AddFeedbackDialogProps) {
+  const [sent, setSent] = useState(false);
   const [formData, setFormData] = useState(defaultFormData);
 
   const { trigger, isMutating, error, reset } = useCreateFeedback(organizationId, {
     swr: {
       onSuccess: async () => {
-        handleClose();
+        setSent(true);
         await invalidateFeedbackLists(organizationId);
       },
     },
   });
 
+  const canSend = formData.text.trim() !== '';
+
   const handleClose = () => {
     setFormData(defaultFormData());
+    setSent(false);
     reset();
     onOpenChange(false);
   };
@@ -55,9 +59,19 @@ export function AddFeedbackDialog({ organizationId, open, onOpenChange }: AddFee
       <Dialog.Content maxWidth="640px">
         {isMutating ? (
           <XSpinner message="Sending feedback…" />
+        ) : sent ? (
+          <>
+            <Dialog.Title>Feedback Sent</Dialog.Title>
+            <Dialog.Description size="2">Thanks. Your feedback has been sent.</Dialog.Description>
+            <Flex mt="4" justify="end">
+              <Dialog.Close>
+                <Button>Close</Button>
+              </Dialog.Close>
+            </Flex>
+          </>
         ) : (
           <form onSubmit={handleSubmit}>
-            <Dialog.Title>Add Feedback or Ask for Help</Dialog.Title>
+            <Dialog.Title>Send Feedback</Dialog.Title>
             <Dialog.Description size="2" mb="4">
               Tell the {PRODUCT_NAME} team what&apos;s working, what isn&apos;t, or what you need help with.
             </Dialog.Description>
@@ -72,7 +86,9 @@ export function AddFeedbackDialog({ organizationId, open, onOpenChange }: AddFee
                   Cancel
                 </Button>
               </Dialog.Close>
-              <Button type="submit">Submit</Button>
+              <Button type="submit" disabled={!canSend}>
+                Send
+              </Button>
             </Flex>
           </form>
         )}

@@ -7,7 +7,6 @@ import { FeedbackTag } from '@/api/methods.schemas';
 import { FEEDBACK_TAG_LABELS } from '@/components/features/feedback/feedback-utils';
 
 const MAX_TEXT_LENGTH = 5000;
-
 export interface FeedbackFormData {
   text: string;
   tags: FeedbackTag[];
@@ -24,13 +23,9 @@ export function FeedbackFormFields({ value, onChange }: FeedbackFormFieldsProps)
   return (
     <Flex direction="column" gap="4">
       <label>
-        <Text as="div" size="2" mb="1" weight="bold">
-          Feedback
-        </Text>
         <TextArea
           value={value.text}
           onChange={(e) => onChange({ ...value, text: e.target.value })}
-          placeholder="Tell us what's working, what isn't, or what you need help with."
           rows={5}
           maxLength={MAX_TEXT_LENGTH}
           required
@@ -42,14 +37,14 @@ export function FeedbackFormFields({ value, onChange }: FeedbackFormFieldsProps)
           <Flex align="center" gap="1">
             {showTags ? <ChevronDownIcon /> : <ChevronRightIcon />}
             <Text size="2" weight="bold">
-              Add more information
+              Add tags
             </Text>
           </Flex>
         </Collapsible.Trigger>
         <Collapsible.Content>
           <Flex direction="column" gap="1" mt="2">
             <Text size="1" color="gray">
-              Optional. Choose the areas this is about.
+              Optional. Choose the areas your feedback is about.
             </Text>
             <CheckboxCards.Root
               value={value.tags}
