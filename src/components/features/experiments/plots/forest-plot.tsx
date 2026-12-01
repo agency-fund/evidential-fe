@@ -88,12 +88,16 @@ const formatPct = (value: number): string => {
   return `${formatValue(value)}%`;
 };
 
-// The arm-name column grows to fit the widest rendered name between these bounds; wider names truncate.
+// The arm-name column grows to fit its content between MIN_NAME_WIDTH_PX and whatever fits inside
+// the grid's 50% maxWidth cap; names wider than that truncate.
 const MIN_NAME_WIDTH_PX = 88;
-const MAX_NAME_WIDTH_PX = 180;
+const FREQ_COL_WIDTHS = { mean: 72, diff: 72, pct: 68 } as const;
+const BANDIT_COL_WIDTHS = { mean: 72, std: 72 } as const;
 
-const FREQ_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, max-content) 72px 72px 68px`;
-const BANDIT_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, max-content) 72px 72px`;
+const FREQ_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, 1fr) ${FREQ_COL_WIDTHS.mean}px ${FREQ_COL_WIDTHS.diff}px ${FREQ_COL_WIDTHS.pct}px`;
+const BANDIT_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, 1fr) ${BANDIT_COL_WIDTHS.mean}px ${BANDIT_COL_WIDTHS.std}px`;
+const FREQ_TABLE_MIN_WIDTH_PX = MIN_NAME_WIDTH_PX + FREQ_COL_WIDTHS.mean + FREQ_COL_WIDTHS.diff + FREQ_COL_WIDTHS.pct;
+const BANDIT_TABLE_MIN_WIDTH_PX = MIN_NAME_WIDTH_PX + BANDIT_COL_WIDTHS.mean + BANDIT_COL_WIDTHS.std;
 
 // Shared geometry between the HTML stats table and the Recharts ScatterChart so rows align 1:1 with band centers.
 const ROW_HEIGHT = 64;
@@ -104,7 +108,7 @@ const Y_AXIS_WIDTH_PX = 10;
 
 const HEADER_BORDER_STYLE = { borderBottom: '2px solid var(--gray-10)' } as const;
 const ROW_BORDER_STYLE = { borderTop: '1px solid var(--gray-a6)' } as const;
-const ARM_CELL_STYLE = { boxSizing: 'border-box', borderRight: '1px solid var(--gray-a6)' } as const;
+const ARM_CELL_STYLE = { borderRight: '1px solid var(--gray-a6)' } as const;
 const ARM_CELL_WITH_ROW_BORDER_STYLE = { ...ARM_CELL_STYLE, ...ROW_BORDER_STYLE } as const;
 
 function banditForestXAxis(values: number[], minHint?: number, maxHint?: number) {
@@ -121,6 +125,8 @@ function FreqStatsTable({ effectSizes }: FreqStatsTableProps) {
   return (
     <Grid
       flexShrink="0"
+      minWidth={`${FREQ_TABLE_MIN_WIDTH_PX}px`}
+      maxWidth="50%"
       columns={FREQ_TABLE_COLUMNS}
       rows={`${HEADER_HEIGHT}px repeat(${effectSizes.length}, ${ROW_HEIGHT}px)`}
     >
@@ -155,7 +161,7 @@ function FreqStatsTable({ effectSizes }: FreqStatsTableProps) {
 
         return (
           <Fragment key={arm.armId}>
-            <Flex align="center" minWidth="0" maxWidth={`${MAX_NAME_WIDTH_PX}px`} pr="2" style={armCellStyle}>
+            <Flex align="center" minWidth="0" pr="2" style={armCellStyle}>
               <Text size="3" title={arm.armName} truncate>
                 {arm.armName}
               </Text>
@@ -187,6 +193,8 @@ function BanditStatsTable({ banditEffects }: BanditStatsTableProps) {
   return (
     <Grid
       flexShrink="0"
+      minWidth={`${BANDIT_TABLE_MIN_WIDTH_PX}px`}
+      maxWidth="50%"
       columns={BANDIT_TABLE_COLUMNS}
       rows={`${HEADER_HEIGHT}px repeat(${banditEffects.length}, ${ROW_HEIGHT}px)`}
     >
@@ -212,7 +220,7 @@ function BanditStatsTable({ banditEffects }: BanditStatsTableProps) {
 
         return (
           <Fragment key={arm.armId}>
-            <Flex align="center" minWidth="0" maxWidth={`${MAX_NAME_WIDTH_PX}px`} pr="2" style={armCellStyle}>
+            <Flex align="center" minWidth="0" pr="2" style={armCellStyle}>
               <Text size="3" title={arm.armName} truncate>
                 {arm.armName}
               </Text>
