@@ -7,18 +7,20 @@ import {
   ResponsiveContainer,
   Scatter,
   ScatterChart,
+  ScatterPointItem,
   Tooltip,
   TooltipContentProps,
   XAxis,
   YAxis,
   YAxisTickContentProps,
 } from 'recharts';
-import { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent';
 import {
   BanditEffectData,
   BASELINE_INDICATOR_COLOR,
   COMMON_AXIS_STYLE,
   computeAxisBounds,
+  computeFrequentistForestXAxis,
+  evenAxisTicks,
   CONTROL_COLOR,
   DEFAULT_POINT_COLOR,
   EffectSizeData,
@@ -30,7 +32,6 @@ import {
 import { useState } from 'react';
 
 import { HorizontalConfidenceInterval } from './horizontal-confidence-interval';
-import { ScatterPointItem } from 'recharts/types/cartesian/Scatter';
 
 // Color constants
 const COLORS = {
@@ -92,7 +93,7 @@ const FREQ_COL_WIDTHS = {
   name: 88,
   mean: 72,
   diff: 72,
-  pct: 64,
+  pct: 68,
 } as const;
 
 // Column widths for bandit tick table (simpler: name, mean, std)
@@ -126,6 +127,11 @@ function getYAxisNameWidthPx(freqEffects?: EffectSizeData[], banditEffects?: Ban
   if (allArmEffects.length === 0) return defaultWidth;
   const maxArmNameLength = allArmEffects.reduce((max, e) => Math.max(max, e.armName.length), 0);
   return maxArmNameLength > 20 ? longerNameWidth : defaultWidth;
+}
+
+function banditForestXAxis(values: number[], minHint?: number, maxHint?: number) {
+  const [minX, maxX] = computeAxisBounds(values, minHint, maxHint);
+  return { minX, maxX, ticks: evenAxisTicks(minX, maxX) };
 }
 
 type RechartsTickPropsWeUse = Pick<YAxisTickContentProps, 'index' | 'payload' | 'x' | 'y'>;
@@ -305,7 +311,7 @@ type ExtraTooltipProps = {
   state: TooltipState;
   onMouseLeave: () => void; // to hide the tooltip when cursor hovers over then leaves the card
 };
-type CustomTooltipProps = TooltipContentProps<ValueType, NameType> & Partial<ExtraTooltipProps>;
+type CustomTooltipProps = TooltipContentProps & Partial<ExtraTooltipProps>;
 
 function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipProps) {
   // If our custom state is overriding things, it must be active.
@@ -397,21 +403,24 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
   const isFrequentist = effectSizes !== undefined;
   const isBandit = banditEffects !== undefined;
 
-  // Flatten effect sizes into array of CI bounds for axis calculation
+  // Flatten effect sizes into array of CI bounds for axis calculation.
+  // Skip the baseline arm's CI: it is not drawn, and including it would stretch the domain
+  // symmetrically around 0 even when every treatment interval sits on one side.
   const xAxisValues = isFrequentist
-    ? effectSizes.flatMap((d) => [d.absDifference, d.ci95Lower, d.ci95Upper])
+    ? effectSizes.flatMap((d) =>
+        d.isBaseline || !Number.isFinite(d.ci95) ? [d.absDifference] : [d.absDifference, d.ci95Lower, d.ci95Upper],
+      )
     : banditEffects!.flatMap((d) => [
         Math.min(d.postPredabsCI95Lower, d.priorPredabsCI95Lower),
         Math.max(d.postPredabsCI95Upper, d.priorPredabsCI95Upper),
       ]);
-  const [minX, maxX] = computeAxisBounds(xAxisValues, minXProp, maxXProp);
-
-  // Space ticks evenly across the domain. For frequentist plots also include 0,
-  // but filter out duplicates, which can occur when the effect is 0.
-  const basePoints = isFrequentist ? [0] : [];
-  const xGridPoints = [...basePoints, ...[0, 1, 2, 3, 4].map((i) => minX + (i * (maxX - minX)) / 4)]
-    .sort((a, b) => a - b)
-    .filter((value, index, self) => self.indexOf(value) === index);
+  const {
+    minX,
+    maxX,
+    ticks: xGridPoints,
+  } = isFrequentist
+    ? computeFrequentistForestXAxis(xAxisValues, minXProp, maxXProp)
+    : banditForestXAxis(xAxisValues, minXProp, maxXProp);
 
   // Adjust plot height based on the number of arms.
   const lenEffects = isFrequentist ? effectSizes.length : banditEffects!.length;
@@ -547,11 +556,12 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                 );
               })}
 
-              {/* Points showing the arm mean differences from the baseline, and the baseline reference mean */}
+              {/* Points showing the arm mean differences from the baseline, and the baseline reference mean.
+                  No dataKey: since Recharts 3.11 a Scatter's dataKey overrides the YAxis dataKey, which would put
+                  the value on the arm axis. The XAxis and YAxis dataKeys position the points. */}
               <Scatter
                 onMouseEnter={handleScatterMouseEnter}
                 data={effectSizes}
-                dataKey={(dataPoint: EffectSizeData) => dataPoint.absDifference}
                 yAxisId="left"
                 shape={(props: ScatterPointItem) => {
                   // Always return an element even if empty.
@@ -662,11 +672,10 @@ export function ForestPlot({ effectSizes, banditEffects, minX: minXProp, maxX: m
                 );
               })}
 
-              {/* Points showing the arm mean outcomes. */}
+              {/* Points showing the arm mean outcomes. No dataKey, as above: the axes' dataKeys position the points. */}
               <Scatter
                 onMouseEnter={handleScatterMouseEnter}
                 data={banditEffects}
-                dataKey={(dataPoint: BanditEffectData) => dataPoint.postPredMean}
                 yAxisId="left"
                 shape={(props: ScatterPointItem) => {
                   // Always return an element even if empty.
