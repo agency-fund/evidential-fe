@@ -508,6 +508,16 @@ export interface CreateExperimentResponse {
 	impact?: Impact;
 }
 
+export interface CreateFeedbackRequest {
+	/**
+	 * @minLength 1
+	 * @maxLength 5000
+	 */
+	text: string;
+	/** @maxItems 10 */
+	tags?: FeedbackTag[];
+}
+
 export interface CreateOrganizationRequest {
 	/** @maxLength 100 */
 	name: string;
@@ -771,6 +781,40 @@ export const ExperimentState = {
 	assigned: "assigned",
 	abandoned: "abandoned",
 	committed: "committed",
+} as const;
+
+export type FeedbackSummaryResolvedAt = string | null;
+
+export type FeedbackSummaryAuthorEmail = string | null;
+
+export interface FeedbackSummary {
+	id: string;
+	organization_id: string;
+	organization_name: string;
+	created_at: string;
+	updated_at: string;
+	text: string;
+	tags: FeedbackTag[];
+	resolved: boolean;
+	resolved_at: FeedbackSummaryResolvedAt;
+	author_email: FeedbackSummaryAuthorEmail;
+	author_deleted: boolean;
+}
+
+export type FeedbackTag = (typeof FeedbackTag)[keyof typeof FeedbackTag];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const FeedbackTag = {
+	experiment_design: "experiment_design",
+	datasource_setup: "datasource_setup",
+	experiment_analysis: "experiment_analysis",
+	assignments: "assignments",
+	integrations: "integrations",
+	organization_settings: "organization_settings",
+	bug: "bug",
+	feature_request: "feature_request",
+	help: "help",
+	other: "other",
 } as const;
 
 export type FieldDescriptorExtraAnyOf = { [key: string]: string };
@@ -1055,6 +1099,11 @@ export interface ListDomainSettingsResponse {
 
 export interface ListExperimentsResponse {
 	items: ExperimentConfig[];
+}
+
+export interface ListFeedbackResponse {
+	next_page_token?: string;
+	items: FeedbackSummary[];
 }
 
 export interface ListOrganizationEventsResponse {
@@ -1774,6 +1823,10 @@ export interface UpdateExperimentRequest {
 	decision?: UpdateExperimentRequestDecision;
 }
 
+export interface UpdateFeedbackRequest {
+	resolved: boolean;
+}
+
 export type UpdateOrganizationRequestName = string | null;
 
 export interface UpdateOrganizationRequest {
@@ -1937,6 +1990,41 @@ export type ListOrganizationEventsParams = {
 	 * @minimum 0
 	 */
 	skip?: number;
+};
+
+export type ListOrganizationFeedbackParams = {
+	resolved?: boolean | null;
+	/**
+	 * @minimum 1
+	 * @maximum 100
+	 */
+	page_size?: number;
+	page_token?: string | null;
+	/**
+	 * @minimum 0
+	 */
+	skip?: number;
+};
+
+export type ListAllFeedbackParams = {
+	resolved?: boolean | null;
+	organization_id?: string | null;
+	tag?: FeedbackTag | null;
+	untagged?: boolean;
+	/**
+	 * @minimum 1
+	 * @maximum 100
+	 */
+	page_size?: number;
+	page_token?: string | null;
+	/**
+	 * @minimum 0
+	 */
+	skip?: number;
+};
+
+export type DeleteFeedbackParams = {
+	allow_missing?: boolean;
 };
 
 export type RemoveMemberFromOrganizationParams = {

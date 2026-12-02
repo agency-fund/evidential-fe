@@ -25,6 +25,7 @@ import type {
 	CreateExperimentParams,
 	CreateExperimentRequest,
 	CreateExperimentResponse,
+	CreateFeedbackRequest,
 	CreateOrganizationRequest,
 	CreateOrganizationResponse,
 	CreateUserRequest,
@@ -34,11 +35,13 @@ import type {
 	DeleteDomainSettingsParams,
 	DeleteExperimentDataRequest,
 	DeleteExperimentParams,
+	DeleteFeedbackParams,
 	DeleteSnapshotParams,
 	DeleteWebhookFromOrganizationParams,
 	DomainSettingsSummary,
 	DwhErrorResponse,
 	ExperimentAnalysisResponse,
+	FeedbackSummary,
 	GetDatasourceResponse,
 	GetExperimentForUiResponse,
 	GetOrganizationResponse,
@@ -51,12 +54,15 @@ import type {
 	InspectDatasourceResponse,
 	InspectDatasourceTableResponse,
 	InspectTableInDatasourceParams,
+	ListAllFeedbackParams,
 	ListApiKeysResponse,
 	ListDatasourcesResponse,
 	ListDomainSettingsResponse,
 	ListExperimentsResponse,
+	ListFeedbackResponse,
 	ListOrganizationEventsParams,
 	ListOrganizationEventsResponse,
+	ListOrganizationFeedbackParams,
 	ListOrganizationsParams,
 	ListOrganizationsResponse,
 	ListSnapshotsParams,
@@ -72,6 +78,7 @@ import type {
 	UpdateDatasourceRequest,
 	UpdateDomainSettingsRequest,
 	UpdateExperimentRequest,
+	UpdateFeedbackRequest,
 	UpdateOrganizationRequest,
 	UpdateOrganizationWebhookRequest,
 	UpdateServerSettingsRequest,
@@ -1842,6 +1849,398 @@ export const useResendOrganizationEvent = <
 	const swrFn = getResendOrganizationEventMutationFetcher(
 		organizationId,
 		eventId,
+		requestOptions,
+	);
+
+	const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getCreateFeedbackUrl = (organizationId: string) => {
+	return `/v1/m/organizations/${organizationId}/feedback`;
+};
+
+export const createFeedback = async (
+	organizationId: string,
+	createFeedbackRequest: CreateFeedbackRequest,
+	options?: RequestInit,
+): Promise<FeedbackSummary> => {
+	return orvalFetch<FeedbackSummary>(getCreateFeedbackUrl(organizationId), {
+		...options,
+		method: "POST",
+		headers: { "Content-Type": "application/json", ...options?.headers },
+		body: JSON.stringify(createFeedbackRequest),
+	});
+};
+
+export const getCreateFeedbackMutationFetcher = (
+	organizationId: string,
+	options?: SecondParameter<typeof orvalFetch>,
+) => {
+	return (_: Key, { arg }: { arg: CreateFeedbackRequest }) => {
+		return createFeedback(organizationId, arg, options);
+	};
+};
+export const getCreateFeedbackMutationKey = (organizationId: string) =>
+	[`/v1/m/organizations/${organizationId}/feedback`] as const;
+
+export type CreateFeedbackMutationResult = NonNullable<
+	Awaited<ReturnType<typeof createFeedback>>
+>;
+export type CreateFeedbackMutationError = ErrorType<
+	HTTPExceptionError | HTTPValidationError
+>;
+
+export const useCreateFeedback = <
+	TError = ErrorType<HTTPExceptionError | HTTPValidationError>,
+>(
+	organizationId: string,
+	options?: {
+		swr?: SWRMutationConfiguration<
+			Awaited<ReturnType<typeof createFeedback>>,
+			TError,
+			Key,
+			CreateFeedbackRequest,
+			Awaited<ReturnType<typeof createFeedback>>
+		> & { swrKey?: string };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const swrKey =
+		swrOptions?.swrKey ?? getCreateFeedbackMutationKey(organizationId);
+	const swrFn = getCreateFeedbackMutationFetcher(
+		organizationId,
+		requestOptions,
+	);
+
+	const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getListOrganizationFeedbackUrl = (
+	organizationId: string,
+	params?: ListOrganizationFeedbackParams,
+) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : value.toString());
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0
+		? `/v1/m/organizations/${organizationId}/feedback?${stringifiedParams}`
+		: `/v1/m/organizations/${organizationId}/feedback`;
+};
+
+export const listOrganizationFeedback = async (
+	organizationId: string,
+	params?: ListOrganizationFeedbackParams,
+	options?: RequestInit,
+): Promise<ListFeedbackResponse> => {
+	return orvalFetch<ListFeedbackResponse>(
+		getListOrganizationFeedbackUrl(organizationId, params),
+		{
+			...options,
+			method: "GET",
+		},
+	);
+};
+
+export const getListOrganizationFeedbackKey = (
+	organizationId: string,
+	params?: ListOrganizationFeedbackParams,
+) =>
+	[
+		`/v1/m/organizations/${organizationId}/feedback`,
+		...(params ? [params] : []),
+	] as const;
+
+export type ListOrganizationFeedbackQueryResult = NonNullable<
+	Awaited<ReturnType<typeof listOrganizationFeedback>>
+>;
+export type ListOrganizationFeedbackQueryError = ErrorType<
+	HTTPExceptionError | HTTPValidationError
+>;
+
+export const useListOrganizationFeedback = <
+	TError = ErrorType<HTTPExceptionError | HTTPValidationError>,
+>(
+	organizationId: string,
+	params?: ListOrganizationFeedbackParams,
+	options?: {
+		swr?: SWRConfiguration<
+			Awaited<ReturnType<typeof listOrganizationFeedback>>,
+			TError
+		> & { swrKey?: Key; enabled?: boolean };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const isEnabled = swrOptions?.enabled !== false && !!organizationId;
+	const swrKey =
+		swrOptions?.swrKey ??
+		(() =>
+			isEnabled
+				? getListOrganizationFeedbackKey(organizationId, params)
+				: null);
+	const swrFn = () =>
+		listOrganizationFeedback(organizationId, params, requestOptions);
+
+	const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(
+		swrKey,
+		swrFn,
+		swrOptions,
+	);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getListAllFeedbackUrl = (params?: ListAllFeedbackParams) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : value.toString());
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0
+		? `/v1/m/feedback?${stringifiedParams}`
+		: `/v1/m/feedback`;
+};
+
+export const listAllFeedback = async (
+	params?: ListAllFeedbackParams,
+	options?: RequestInit,
+): Promise<ListFeedbackResponse> => {
+	return orvalFetch<ListFeedbackResponse>(getListAllFeedbackUrl(params), {
+		...options,
+		method: "GET",
+	});
+};
+
+export const getListAllFeedbackKey = (params?: ListAllFeedbackParams) =>
+	[`/v1/m/feedback`, ...(params ? [params] : [])] as const;
+
+export type ListAllFeedbackQueryResult = NonNullable<
+	Awaited<ReturnType<typeof listAllFeedback>>
+>;
+export type ListAllFeedbackQueryError = ErrorType<
+	HTTPExceptionError | HTTPValidationError
+>;
+
+export const useListAllFeedback = <
+	TError = ErrorType<HTTPExceptionError | HTTPValidationError>,
+>(
+	params?: ListAllFeedbackParams,
+	options?: {
+		swr?: SWRConfiguration<
+			Awaited<ReturnType<typeof listAllFeedback>>,
+			TError
+		> & { swrKey?: Key; enabled?: boolean };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const isEnabled = swrOptions?.enabled !== false;
+	const swrKey =
+		swrOptions?.swrKey ??
+		(() => (isEnabled ? getListAllFeedbackKey(params) : null));
+	const swrFn = () => listAllFeedback(params, requestOptions);
+
+	const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(
+		swrKey,
+		swrFn,
+		swrOptions,
+	);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getUpdateFeedbackUrl = (
+	organizationId: string,
+	feedbackId: string,
+) => {
+	return `/v1/m/organizations/${organizationId}/feedback/${feedbackId}`;
+};
+
+export const updateFeedback = async (
+	organizationId: string,
+	feedbackId: string,
+	updateFeedbackRequest: UpdateFeedbackRequest,
+	options?: RequestInit,
+): Promise<void> => {
+	return orvalFetch<void>(getUpdateFeedbackUrl(organizationId, feedbackId), {
+		...options,
+		method: "PATCH",
+		headers: { "Content-Type": "application/json", ...options?.headers },
+		body: JSON.stringify(updateFeedbackRequest),
+	});
+};
+
+export const getUpdateFeedbackMutationFetcher = (
+	organizationId: string,
+	feedbackId: string,
+	options?: SecondParameter<typeof orvalFetch>,
+) => {
+	return (_: Key, { arg }: { arg: UpdateFeedbackRequest }) => {
+		return updateFeedback(organizationId, feedbackId, arg, options);
+	};
+};
+export const getUpdateFeedbackMutationKey = (
+	organizationId: string,
+	feedbackId: string,
+) => [`/v1/m/organizations/${organizationId}/feedback/${feedbackId}`] as const;
+
+export type UpdateFeedbackMutationResult = NonNullable<
+	Awaited<ReturnType<typeof updateFeedback>>
+>;
+export type UpdateFeedbackMutationError = ErrorType<
+	HTTPExceptionError | HTTPValidationError
+>;
+
+export const useUpdateFeedback = <
+	TError = ErrorType<HTTPExceptionError | HTTPValidationError>,
+>(
+	organizationId: string,
+	feedbackId: string,
+	options?: {
+		swr?: SWRMutationConfiguration<
+			Awaited<ReturnType<typeof updateFeedback>>,
+			TError,
+			Key,
+			UpdateFeedbackRequest,
+			Awaited<ReturnType<typeof updateFeedback>>
+		> & { swrKey?: string };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const swrKey =
+		swrOptions?.swrKey ??
+		getUpdateFeedbackMutationKey(organizationId, feedbackId);
+	const swrFn = getUpdateFeedbackMutationFetcher(
+		organizationId,
+		feedbackId,
+		requestOptions,
+	);
+
+	const query = useSWRMutation(swrKey, swrFn, swrOptions);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getDeleteFeedbackUrl = (
+	organizationId: string,
+	feedbackId: string,
+	params?: DeleteFeedbackParams,
+) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : value.toString());
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0
+		? `/v1/m/organizations/${organizationId}/feedback/${feedbackId}?${stringifiedParams}`
+		: `/v1/m/organizations/${organizationId}/feedback/${feedbackId}`;
+};
+
+export const deleteFeedback = async (
+	organizationId: string,
+	feedbackId: string,
+	params?: DeleteFeedbackParams,
+	options?: RequestInit,
+): Promise<void> => {
+	return orvalFetch<void>(
+		getDeleteFeedbackUrl(organizationId, feedbackId, params),
+		{
+			...options,
+			method: "DELETE",
+		},
+	);
+};
+
+export const getDeleteFeedbackMutationFetcher = (
+	organizationId: string,
+	feedbackId: string,
+	params?: DeleteFeedbackParams,
+	options?: SecondParameter<typeof orvalFetch>,
+) => {
+	return (_: Key, __: { arg: Arguments }) => {
+		return deleteFeedback(organizationId, feedbackId, params, options);
+	};
+};
+export const getDeleteFeedbackMutationKey = (
+	organizationId: string,
+	feedbackId: string,
+	params?: DeleteFeedbackParams,
+) =>
+	[
+		`/v1/m/organizations/${organizationId}/feedback/${feedbackId}`,
+		...(params ? [params] : []),
+	] as const;
+
+export type DeleteFeedbackMutationResult = NonNullable<
+	Awaited<ReturnType<typeof deleteFeedback>>
+>;
+export type DeleteFeedbackMutationError = ErrorType<
+	HTTPExceptionError | HTTPValidationError
+>;
+
+export const useDeleteFeedback = <
+	TError = ErrorType<HTTPExceptionError | HTTPValidationError>,
+>(
+	organizationId: string,
+	feedbackId: string,
+	params?: DeleteFeedbackParams,
+	options?: {
+		swr?: SWRMutationConfiguration<
+			Awaited<ReturnType<typeof deleteFeedback>>,
+			TError,
+			Key,
+			Arguments,
+			Awaited<ReturnType<typeof deleteFeedback>>
+		> & { swrKey?: string };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const swrKey =
+		swrOptions?.swrKey ??
+		getDeleteFeedbackMutationKey(organizationId, feedbackId, params);
+	const swrFn = getDeleteFeedbackMutationFetcher(
+		organizationId,
+		feedbackId,
+		params,
 		requestOptions,
 	);
 

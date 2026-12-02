@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   AvatarIcon,
   BackpackIcon,
+  ChatBubbleIcon,
   ExitIcon,
   GearIcon,
   MixerHorizontalIcon,
@@ -111,6 +112,9 @@ export function HeaderBar() {
                 </DropdownMenu.Label>
                 <DropdownMenu.Item onClick={() => router.push('/users')}>
                   <PersonIcon /> Manage Users
+                </DropdownMenu.Item>
+                <DropdownMenu.Item onClick={() => router.push('/feedback')}>
+                  <ChatBubbleIcon /> Manage Feedback
                 </DropdownMenu.Item>
                 <DropdownMenu.Item onClick={() => router.push('/settings')}>
                   <MixerHorizontalIcon /> Evidential Settings

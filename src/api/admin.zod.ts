@@ -101,6 +101,36 @@ export const updateOrganizationWebhookBody = zod.object({
 	url: zod.string().max(updateOrganizationWebhookBodyUrlMax),
 });
 
+export const createFeedbackBodyTextMax = 5000;
+
+export const createFeedbackBodyTagsDefault = [];
+export const createFeedbackBodyTagsMax = 10;
+
+export const createFeedbackBody = zod.object({
+	text: zod.string().min(1).max(createFeedbackBodyTextMax),
+	tags: zod
+		.array(
+			zod.enum([
+				"experiment_design",
+				"datasource_setup",
+				"experiment_analysis",
+				"assignments",
+				"integrations",
+				"organization_settings",
+				"bug",
+				"feature_request",
+				"help",
+				"other",
+			]),
+		)
+		.max(createFeedbackBodyTagsMax)
+		.default(createFeedbackBodyTagsDefault),
+});
+
+export const updateFeedbackBody = zod.object({
+	resolved: zod.boolean(),
+});
+
 export const addMemberToOrganizationBody = zod.object({
 	email: zod.string(),
 });
