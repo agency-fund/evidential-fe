@@ -79,7 +79,7 @@ export const getNextDisabledReasons = (data: ExperimentFormData): string[] => {
     // the other mode's population, so block creating until the reducer syncs them (on success) or the switch
     // flips back (on failure).
     if (isPowerCheckForOtherOneTimeMode(data)) {
-      return ['Waiting for the sample size estimate to update for the one-time metric setting.'];
+      return ['Waiting for the sample size estimate to update for the one-time event setting.'];
     }
 
     // desiredN must not exceed the primary metric's available samples

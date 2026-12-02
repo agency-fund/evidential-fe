@@ -213,7 +213,7 @@ describe('experiment-type reducer: one-time metric', () => {
 });
 
 describe('getNextDisabledReasons: one-time metric', () => {
-  const waitingReason = 'Waiting for the sample size estimate to update for the one-time metric setting.';
+  const waitingReason = 'Waiting for the sample size estimate to update for the one-time event setting.';
   const readyForm = (overrides: Partial<ExperimentFormData>) =>
     formData({ desiredN: 200, sampleSizeOption: PowerCheckOption.USE_POWER_CHECK, ...overrides });
 

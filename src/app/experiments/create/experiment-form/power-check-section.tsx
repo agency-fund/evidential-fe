@@ -705,7 +705,7 @@ export function PowerCheckSection({ data, dispatch }: PowerCheckSectionProps) {
                       {(primaryPower.metric_spec.is_one_time_eligible && !isClustered) ||
                       data.useOneTimeMetric === true ? (
                         <DataList.Item>
-                          <DataList.Label>One-time metric</DataList.Label>
+                          <DataList.Label>One-time event</DataList.Label>
                           <DataList.Value>
                             <Text as="label" size="2">
                               <Flex gap="2" align="center">
@@ -838,7 +838,7 @@ export function PowerCheckSection({ data, dispatch }: PowerCheckSectionProps) {
                       <>
                         Only {primaryAvailableN.toLocaleString()} participants are assignable for the primary metric,
                         which is not enough for one or more metrics. You can still proceed with a custom sample size of
-                        up to {primaryAvailableN.toLocaleString()}, or turn off one-time metric to include all
+                        up to {primaryAvailableN.toLocaleString()}, or turn off one-time event to include all
                         participants.
                       </>
                     ) : (
