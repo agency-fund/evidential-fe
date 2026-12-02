@@ -17,10 +17,6 @@ export function ArmsAndAllocationsTable({
   sampleSize,
   armSizes,
 }: ArmsAndAllocationsTableProps) {
-  const sortedArms = [...arms].sort((a, b) => {
-    if (!a.arm_id || !b.arm_id) return 0;
-    return a.arm_id.localeCompare(b.arm_id);
-  });
   const showClusterCounts = armSizes?.some((armSize) => armSize.cluster_count != null) ?? false;
   return (
     <Table.Root>
@@ -34,7 +30,7 @@ export function ArmsAndAllocationsTable({
         </Table.Row>
       </Table.Header>
       <Table.Body>
-        {sortedArms.map((arm) => {
+        {arms.map((arm) => {
           const armSizeEntry = armSizes?.find((a) => a.arm.arm_id === arm.arm_id);
           const armSize = armSizeEntry?.size || 0;
           const clusterCount = armSizeEntry?.cluster_count ?? undefined;
