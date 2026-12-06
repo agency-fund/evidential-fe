@@ -9,13 +9,13 @@ interface NavigationButtonsProps {
   // The text to render on the next button.
   nextLabel?: string;
 
-  // If true, the "prev" button will be rendered in a disabled state.
+  // When true, the "prev" button will be rendered in a disabled state.
   prevDisabled?: boolean;
 
-  // If true, the "next" button will be rendered in a disabled state.
+  // When true, the "next" button will be rendered in a disabled state.
   nextDisabled?: boolean;
 
-  // If true, the "next" button text will be replaced with a spinner.
+  // When true, the "next" button text will be replaced with a spinner.
   nextLoading?: boolean;
 
   // Handler for the "prev" button. If undefined, the prev button will not be rendered.
