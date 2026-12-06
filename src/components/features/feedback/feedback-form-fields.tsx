@@ -49,7 +49,7 @@ export function FeedbackFormFields({ value, onChange }: FeedbackFormFieldsProps)
             <CheckboxCards.Root
               value={value.tags}
               onValueChange={(tags) => onChange({ ...value, tags: tags as FeedbackTag[] })}
-              columns={{ initial: '1', sm: '2' }}
+              columns="2"
               size="1"
               gap="2"
             >

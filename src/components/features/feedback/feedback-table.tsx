@@ -77,11 +77,13 @@ export function FeedbackTable({ organizationId, tag, untagged, hideResolved }: F
               </Table.Cell>
               <Table.Cell>
                 <Flex gap="1" wrap="wrap">
-                  {feedback.tags.map((tag) => (
-                    <Badge key={tag} color="gray" variant="outline">
-                      {FEEDBACK_TAG_LABELS[tag]}
-                    </Badge>
-                  ))}
+                  {[...feedback.tags]
+                    .sort((a, b) => FEEDBACK_TAG_LABELS[a].localeCompare(FEEDBACK_TAG_LABELS[b]))
+                    .map((tag) => (
+                      <Badge key={tag} color="gray" variant="outline">
+                        {FEEDBACK_TAG_LABELS[tag]}
+                      </Badge>
+                    ))}
                 </Flex>
               </Table.Cell>
               <Table.Cell>
