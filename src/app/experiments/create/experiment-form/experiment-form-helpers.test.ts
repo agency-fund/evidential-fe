@@ -21,10 +21,10 @@ test('convertToBanditCreateRequest sends the chosen update frequency', () => {
   expect(request.design_spec).toMatchObject({ update_frequency_hours: 6 });
 });
 
-test('convertToBanditCreateRequest defaults the update frequency to 24 hours', () => {
+test('convertToBanditCreateRequest defaults the update frequency to 4 hours', () => {
   const request = convertToBanditCreateRequest(makeBanditFormData());
 
-  expect(request.design_spec).toMatchObject({ update_frequency_hours: 24 });
+  expect(request.design_spec).toMatchObject({ update_frequency_hours: 4 });
 });
 
 test('describeDesignSpecError lists each zod issue with its path', () => {

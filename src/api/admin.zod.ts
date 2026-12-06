@@ -24,6 +24,32 @@ export const patchUserBody = zod.object({
 	is_privileged: zod.union([zod.boolean(), zod.null()]).optional(),
 });
 
+export const updateServerSettingsBody = zod.object({
+	signup: zod
+		.union([
+			zod.object({
+				mode: zod.enum(["existing", "existing_and_domains", "anyone"]),
+			}),
+			zod.null(),
+		])
+		.optional(),
+});
+
+export const createDomainSettingsBodyDomainMax = 128;
+
+export const createDomainSettingsBodyAllowSignupDefault = true;
+
+export const createDomainSettingsBody = zod.object({
+	domain: zod.string().max(createDomainSettingsBodyDomainMax),
+	allow_signup: zod
+		.boolean()
+		.default(createDomainSettingsBodyAllowSignupDefault),
+});
+
+export const updateDomainSettingsBody = zod.object({
+	allow_signup: zod.union([zod.boolean(), zod.null()]).optional(),
+});
+
 export const createOrganizationsBodyNameMax = 100;
 
 export const createOrganizationsBody = zod.object({
@@ -460,7 +486,7 @@ export const createExperimentBodyDesignSpecEnableAutofailDefault = false;
 export const createExperimentBodyDesignSpecAutofailWindowDefault = 24;
 
 export const createExperimentBodyDesignSpecAutofailOutcomeValueDefault = 0;
-export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefault = 24;
+export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefault = 4;
 
 export const createExperimentBodyDesignSpecExperimentNameMaxThree = 100;
 
@@ -485,7 +511,7 @@ export const createExperimentBodyDesignSpecEnableAutofailDefaultOne = false;
 export const createExperimentBodyDesignSpecAutofailWindowDefaultOne = 24;
 
 export const createExperimentBodyDesignSpecAutofailOutcomeValueDefaultOne = 0;
-export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefaultOne = 24;
+export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefaultOne = 4;
 
 export const createExperimentBodyDesignSpecTableNameMaxTwo = 100;
 
@@ -516,7 +542,7 @@ export const createExperimentBodyDesignSpecEnableAutofailDefaultTwo = false;
 export const createExperimentBodyDesignSpecAutofailWindowDefaultTwo = 24;
 
 export const createExperimentBodyDesignSpecAutofailOutcomeValueDefaultTwo = 0;
-export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefaultTwo = 24;
+export const createExperimentBodyDesignSpecUpdateFrequencyHoursDefaultTwo = 4;
 
 export const createExperimentBodyPowerAnalysesAnalysesItemMetricSpecFieldNameMax = 300;
 

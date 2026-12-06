@@ -37,7 +37,7 @@ type WizardProps<FormData, ScreenId extends string, InputData> = {
   // Screens can request that the "Next" button invoke this handler. This is usually used by the final screen in
   // the series.
   onSubmit?: (data: FormData) => void;
-  // If true, a debugging drawer will be rendered at the bottom of the screen, showing navigation state and current
+  // When true, a debugging drawer will be rendered at the bottom of the screen, showing navigation state and current
   // form data.
   debug?: boolean;
 };
