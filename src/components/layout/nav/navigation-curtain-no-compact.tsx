@@ -1,16 +1,19 @@
 'use client';
 
 import { Box, Flex, Tooltip } from '@radix-ui/themes';
+import { useState } from 'react';
 import { useAuth } from '@/providers/auth-provider';
 import { usePathname } from 'next/navigation';
 import { useCurrentOrganization } from '@/providers/organization-provider';
-import { GearIcon, LightningBoltIcon, Link2Icon } from '@radix-ui/react-icons';
+import { ChatBubbleIcon, GearIcon, LightningBoltIcon, Link2Icon } from '@radix-ui/react-icons';
 import * as NavigationMenu from '@radix-ui/react-navigation-menu';
 import { NavLink } from '@/components/layout/nav/nav-link';
+import { AddFeedbackDialog } from '@/components/features/feedback/add-feedback-dialog';
 
 export const NavigationBarNoCompact = () => {
   // Manual overide of isOpen state as nav-link children control width of nav
   const isOpen = true;
+  const [feedbackDialogOpen, setFeedbackDialogOpen] = useState(false);
   const { isAuthenticated } = useAuth();
   const pathname = usePathname();
   const org = useCurrentOrganization();
@@ -29,7 +32,15 @@ export const NavigationBarNoCompact = () => {
     { label: 'Integrations', href: '/integrations', icon: Link2Icon },
   ];
 
-  const utilityNavItems = [{ label: 'Settings', href: `/organizations/${org.current.id}`, icon: GearIcon }];
+  const utilityNavItems = [
+    { label: 'Settings', href: `/organizations/${org.current.id}`, icon: GearIcon },
+    {
+      label: 'Send Feedback',
+      href: '/feedback',
+      icon: ChatBubbleIcon,
+      onAction: () => setFeedbackDialogOpen(true),
+    },
+  ];
 
   return (
     <NavigationMenu.Root>
@@ -63,10 +74,11 @@ export const NavigationBarNoCompact = () => {
                 <Tooltip content={item.label} side="right">
                   <NavLink
                     href={item.href}
-                    isActive={isActive(item.href)}
+                    isActive={!item.onAction && isActive(item.href)}
                     label={item.label}
                     icon={item.icon}
                     isOpen={isOpen}
+                    onAction={item.onAction}
                   />
                 </Tooltip>
               </NavigationMenu.Item>
@@ -74,6 +86,11 @@ export const NavigationBarNoCompact = () => {
           </Flex>
         </NavigationMenu.List>
       </Flex>
+      <AddFeedbackDialog
+        organizationId={org.current.id}
+        open={feedbackDialogOpen}
+        onOpenChange={setFeedbackDialogOpen}
+      />
     </NavigationMenu.Root>
   );
 };
