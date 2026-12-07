@@ -29,7 +29,7 @@ import {
   ArmMetadata,
   BanditEffectData,
   computeBoundsForMetric,
-  FreqEffectSizeData,
+  FreqEffectData,
   getAlphaAndPower,
   isBanditAnalysis,
   isFrequentistAnalysis,
@@ -401,7 +401,7 @@ export default function ExperimentViewPage() {
 
   const mdePct = estimatedMdePct ?? targetMdePct;
 
-  const orderedArmEffects: FreqEffectSizeData[] | BanditEffectData[] | undefined = activeMetricEffectSizes
+  const orderedArmEffects: FreqEffectData[] | BanditEffectData[] | undefined = activeMetricEffectSizes
     ? orderBySpecArmIds(activeMetricEffectSizes, specArmIds)
     : selectedAnalysisState.banditEffects
       ? orderBySpecArmIds(selectedAnalysisState.banditEffects, specArmIds)

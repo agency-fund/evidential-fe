@@ -1,7 +1,7 @@
 'use client';
 import { Flex, Grid, Text } from '@radix-ui/themes';
 import { Fragment } from 'react';
-import { FreqEffectSizeData, formatPct, formatValue, NEGATIVE_COLOR, POSITIVE_COLOR } from './forest-plot-utils';
+import { FreqEffectData, formatPct, formatValue, NEGATIVE_COLOR, POSITIVE_COLOR } from './forest-plot-utils';
 
 // The arm-name column grows to fit its content between MIN_NAME_WIDTH_PX and whatever fits inside
 // the grid's 50% maxWidth cap; names wider than that truncate.
@@ -17,7 +17,7 @@ const ARM_CELL_WITH_ROW_BORDER_STYLE = { ...ARM_CELL_STYLE, ...ROW_BORDER_STYLE 
 
 export interface FreqStatsTableProps {
   /** Arm rows in top-to-bottom display order. */
-  effectSizes: FreqEffectSizeData[];
+  effectSizes: FreqEffectData[];
   headerHeight: number;
   rowHeight: number;
 }

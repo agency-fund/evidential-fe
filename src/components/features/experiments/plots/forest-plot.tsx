@@ -22,7 +22,7 @@ import {
   evenAxisTicks,
   CONTROL_COLOR,
   DEFAULT_POINT_COLOR,
-  FreqEffectSizeData,
+  FreqEffectData,
   formatValue,
   NEGATIVE_COLOR,
   NEGATIVE_LIGHT_COLOR,
@@ -48,14 +48,14 @@ const COLORS = {
 
 interface ForestPlotProps {
   /** Arm rows in design-spec order (spec index 0 is drawn at the top). */
-  armEffects?: FreqEffectSizeData[] | BanditEffectData[];
+  armEffects?: FreqEffectData[] | BanditEffectData[];
   // If provided, use these values as hints for the x-axis domain.
   // May still be adjusted to accommodate the displayed effect sizes.
   minX?: number;
   maxX?: number;
 }
 
-const isFrequentistEffects = (effects: FreqEffectSizeData[] | BanditEffectData[]): effects is FreqEffectSizeData[] =>
+const isFrequentistEffects = (effects: FreqEffectData[] | BanditEffectData[]): effects is FreqEffectData[] =>
   effects.length > 0 && effects[0].kind === 'freq';
 
 // Function to create a diamond shape
@@ -80,7 +80,7 @@ function banditForestXAxis(values: number[], minHint?: number, maxHint?: number)
 // be associated with the scatterchart data's activeIndex.
 type TooltipState = {
   active: boolean;
-  payload: FreqEffectSizeData | BanditEffectData | null;
+  payload: FreqEffectData | BanditEffectData | null;
 };
 type ExtraTooltipProps = {
   state: TooltipState;
@@ -95,7 +95,7 @@ function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipPr
   if (!state && (!active || !payload || !payload.length)) return null;
 
   // Use the payload from our state if it exists, otherwise the default props payload.
-  const data = (state?.payload ?? payload?.[0]?.payload) as FreqEffectSizeData | BanditEffectData | undefined;
+  const data = (state?.payload ?? payload?.[0]?.payload) as FreqEffectData | BanditEffectData | undefined;
   if (!data) return null;
 
   switch (data.kind) {
@@ -155,11 +155,11 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
   // Our custom state gives us more control over the data to use in the tooltip vs the default props.
   const [tooltipState, setTooltipState] = useState<TooltipState>({ active: false, payload: null });
 
-  const handleShowTooltip = (payload: FreqEffectSizeData | BanditEffectData | null) => {
+  const handleShowTooltip = (payload: FreqEffectData | BanditEffectData | null) => {
     setTooltipState({ active: true, payload });
   };
   const handleScatterMouseEnter = (point: ScatterPointItem) => {
-    const payload = point.payload as FreqEffectSizeData | BanditEffectData | undefined;
+    const payload = point.payload as FreqEffectData | BanditEffectData | undefined;
     handleShowTooltip(payload ?? null);
   };
   const handleHideTooltip = () => setTooltipState({ active: false, payload: null });
@@ -276,7 +276,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     tick={false}
                     tickLine={false}
                     style={COMMON_AXIS_STYLE}
-                    dataKey={(dataPoint: FreqEffectSizeData) => dataPoint.armId}
+                    dataKey={(dataPoint: FreqEffectData) => dataPoint.armId}
                   />
 
                   {/* Control arm mean - vertical marker below points and CIs */}
@@ -323,7 +323,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                       // Always return an element even if empty.
                       if (!props.payload) return <g />;
                       const { significant, isBaseline, absDifference, isMissingAllValues } =
-                        props.payload as FreqEffectSizeData;
+                        props.payload as FreqEffectData;
                       // No point when there's no difference to plot, e.g. when the control arm has no values.
                       if (isMissingAllValues || !Number.isFinite(absDifference)) return <g />;
 
