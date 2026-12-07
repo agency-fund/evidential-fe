@@ -17,8 +17,8 @@ import { IntegrationGuideDialog } from '@/components/features/experiments/integr
 import { DownloadAssignmentsCsvButton } from '@/components/features/experiments/download-assignments-csv-button';
 import { UpdateBanditArmsButton } from '@/components/features/experiments/update-bandit-arms-button';
 import { ExperimentDetailsDropdownMenu } from '@/components/features/experiments/experiment-details-dropdown-menu';
-import { DecisionAndImpactSection } from '@/components/features/experiments/decision-and-impact-section';
-import { AnalysisSection } from '@/components/features/experiments/analysis-section';
+import { DecisionAndImpactSection } from './decision-and-impact-section';
+import { AnalysisSection } from './analysis-section';
 import { ExperimentCompletionCallout } from '@/components/features/experiments/experiment-completion-callout';
 import { XSpinner } from '@/components/ui/x-spinner';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
