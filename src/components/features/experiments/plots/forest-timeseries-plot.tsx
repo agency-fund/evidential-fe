@@ -174,7 +174,7 @@ export default function ForestTimeseriesPlot({
       <Box height={`${height}px`} overflowY="clip" overflowX="auto">
         <ResponsiveContainer height="100%" minWidth={`${minWidth}px`}>
           <LineChart data={chartData} margin={{ top: 20, right: 30, bottom: 20, left: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" />
+            <CartesianGrid strokeDasharray="3 3" horizontal={true} syncWithTicks />
             <XAxis
               dataKey="dateTimestampMs"
               type="number"
@@ -196,6 +196,8 @@ export default function ForestTimeseriesPlot({
             <YAxis
               domain={[minY, maxY]}
               style={COMMON_AXIS_STYLE}
+              axisLine={false}
+              tickLine={false}
               tickFormatter={(value) =>
                 // Show <= 2 decimal places only for values < 10
                 Math.abs(value) >= 10 || value === 0

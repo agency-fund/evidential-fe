@@ -410,7 +410,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     )}
                   />
 
-                  <CartesianGrid strokeDasharray="3 3" />
+                  <CartesianGrid strokeDasharray="3 3" yAxisId="left" horizontal={false} syncWithTicks />
 
                   <XAxis
                     type="number"
@@ -429,7 +429,9 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     yAxisId="left"
                     orientation="left"
                     width={Y_AXIS_WIDTH_PX}
+                    axisLine={false}
                     tick={false}
+                    tickLine={false}
                     style={COMMON_AXIS_STYLE}
                     dataKey={(dataPoint: EffectSizeData) => dataPoint.armId}
                   />
@@ -541,7 +543,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                   )}
                 />
 
-                <CartesianGrid strokeDasharray="3 3" />
+                <CartesianGrid strokeDasharray="3 3" yAxisId="left" horizontal={false} syncWithTicks />
 
                 <XAxis
                   type="number"
@@ -559,7 +561,9 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                   yAxisId="left"
                   orientation="left"
                   width={Y_AXIS_WIDTH_PX}
+                  axisLine={false}
                   tick={false}
+                  tickLine={false}
                   style={COMMON_AXIS_STYLE}
                   dataKey={(dataPoint: BanditEffectData) => dataPoint.armId}
                 />
