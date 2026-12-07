@@ -93,6 +93,20 @@ export const getAlphaAndPower = (
 };
 
 /**
+ * Sort items into design-spec arm order. Unknown arm ids stay at the end, in their original order.
+ * Spec list order is the persistence order (`arms.position`).
+ */
+export function orderBySpecArmIds<T extends Pick<ArmMetadata, 'armId'>>(
+  items: readonly T[],
+  specArmIds: readonly string[],
+): T[] {
+  if (items.length <= 1 || specArmIds.length === 0) return [...items];
+  const indexById = new Map(specArmIds.map((id, i) => [id, i]));
+  const rank = (item: T) => indexById.get(item.armId) ?? specArmIds.length;
+  return items.toSorted((a, b) => rank(a) - rank(b));
+}
+
+/**
  * Pre-computes effect size data for all metrics in a frequentist analysis.
  * Returns undefined for non-frequentist experiments (i.e. not FreqExperimentAnalysisResponse).
  *
@@ -227,9 +241,10 @@ const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): E
     const meanCIUpper = armAnalysis.mean_ci_upper ?? NaN;
 
     return {
-      isBaseline,
+      kind: 'freq',
       armId,
       armName,
+      isBaseline,
       baselineEffect: controlEstimate,
       absDifference,
       absEffect,
@@ -284,8 +299,10 @@ const _generateBanditEffectData = (analysis: BanditExperimentAnalysisResponse): 
     const priorPredabsCI95Upper = priorPredCI95Upper + (priorPredMean == priorMinMean ? 0 : priorMinMean);
 
     return {
+      kind: 'bandit',
       armId,
       armName,
+      isBaseline: false,
       postPredMean,
       postPredStd,
       postPredCI95Lower,
@@ -522,14 +539,13 @@ export const getColorWithSignificance = (
  *
  * @param analysisStates - Array of analysis states (e.g., snapshots and live analysis)
  * @param metricName - The metric field name to extract effect sizes for (frequentist experiments only)
- * @returns Object containing chartData, armMetadata, and date range for rendering
+ * @returns Object containing timeseriesData and date range for rendering
  */
 export const transformAnalysisForForestTimeseriesPlot = (
   analysisStates: AnalysisState[],
   metricName: string | undefined,
 ): {
   timeseriesData: TimeSeriesDataPoint[];
-  armMetadata: ArmMetadata[];
   minDate: Date;
   maxDate: Date;
 } => {
@@ -549,22 +565,7 @@ export const transformAnalysisForForestTimeseriesPlot = (
 
   if (validStates.length === 0) {
     const now = new Date();
-    return { timeseriesData: [], armMetadata: [], minDate: now, maxDate: now };
-  }
-
-  // Extract arm metadata from the first valid data point
-  const armMetadata: ArmMetadata[] = [];
-  const firstState = isFrequentistAnalysis(validStates[0].data)
-    ? validStates[0].effectSizesByMetric?.get(metricName)
-    : validStates[0].banditEffects;
-  if (firstState) {
-    for (const e of firstState) {
-      armMetadata.push({
-        id: e.armId,
-        name: e.armName,
-        isBaseline: 'isBaseline' in e ? e.isBaseline : false,
-      });
-    }
+    return { timeseriesData: [], minDate: now, maxDate: now };
   }
 
   // Transform each state into a timeseries data point
@@ -624,7 +625,11 @@ export const transformAnalysisForForestTimeseriesPlot = (
   const maxDate = new Date(validStates[validStates.length - 1].updated_at);
   maxDate.setUTCHours(0, 0, 0, 0);
 
-  return { timeseriesData, armMetadata, minDate, maxDate };
+  return {
+    timeseriesData,
+    minDate,
+    maxDate,
+  };
 };
 
 // Re-export the interfaces and types for backward compatibility

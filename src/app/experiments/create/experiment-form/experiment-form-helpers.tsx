@@ -163,7 +163,9 @@ export function convertToFrequentistDesignSpec(data: ExperimentFormData): AnyFre
 
 export function describeDesignSpecError(err: unknown): string {
   if (err instanceof z.ZodError) {
-    return err.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('\n');
+    return err.issues
+      .map((issue) => (issue.path.length > 0 ? `${issue.path.join('.')}: ${issue.message}` : issue.message))
+      .join('\n');
   }
   return err instanceof Error ? err.message : String(err);
 }

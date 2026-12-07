@@ -3,7 +3,7 @@ import { useScaleX, useScaleY } from './use-chart-scales';
 export interface HorizontalConfidenceIntervalProps {
   lower: number;
   upper: number;
-  armName: string;
+  armId: string;
   strokeColor: string;
   strokeWidth?: number;
   capHeight?: number; // Height of the vertical cap lines
@@ -21,7 +21,7 @@ export interface HorizontalConfidenceIntervalProps {
 export function HorizontalConfidenceInterval({
   lower,
   upper,
-  armName,
+  armId,
   strokeColor,
   strokeWidth = 12,
   capHeight = 0,
@@ -36,7 +36,7 @@ export function HorizontalConfidenceInterval({
 
   const xLower = scaleX(lower);
   const xUpper = scaleX(upper);
-  const y = scaleY(armName);
+  const y = scaleY(armId);
 
   if (isNaN(xLower) || isNaN(xUpper) || isNaN(y)) return null;
 

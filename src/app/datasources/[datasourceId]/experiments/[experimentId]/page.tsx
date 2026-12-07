@@ -26,10 +26,14 @@ import {
 import { ForestPlot } from '@/components/features/experiments/plots/forest-plot';
 import {
   AnalysisState,
+  ArmMetadata,
+  BanditEffectData,
   computeBoundsForMetric,
+  EffectSizeData,
   getAlphaAndPower,
   isBanditAnalysis,
   isFrequentistAnalysis,
+  orderBySpecArmIds,
   precomputeBanditEffects,
   precomputeFreqEffectsByMetric,
   transformAnalysisForForestTimeseriesPlot,
@@ -374,6 +378,7 @@ export default function ExperimentViewPage() {
   const { design_spec, assign_summary, decision, impact } = experiment.config;
   const { alpha } = getAlphaAndPower(experiment.config); // undefined for non-frequentist experiments
   const { experiment_name, description, start_date, end_date, arms, design_url } = design_spec;
+  const specArmIds = arms.flatMap((arm) => (arm.arm_id ? [arm.arm_id] : []));
   const isFrequentistExperiment = isFrequentistSpec(design_spec);
   const contexts = isBanditSpec(design_spec) ? (design_spec.contexts ?? []) : [];
   const showTotalClusterCount = isClusteredPreassignedSpec(design_spec);
@@ -396,7 +401,24 @@ export default function ExperimentViewPage() {
 
   const mdePct = estimatedMdePct ?? targetMdePct;
 
-  const { timeseriesData, armMetadata, minDate, maxDate } = transformAnalysisForForestTimeseriesPlot(
+  const orderedArmEffects: EffectSizeData[] | BanditEffectData[] | undefined = activeMetricEffectSizes
+    ? orderBySpecArmIds(activeMetricEffectSizes, specArmIds)
+    : selectedAnalysisState.banditEffects
+      ? orderBySpecArmIds(selectedAnalysisState.banditEffects, specArmIds)
+      : undefined;
+
+  // Fall back to the newest historical snapshot with matching data so the timeseries
+  // still renders if the user switches to 'live' while it is loading or errored.
+  const fallbackHistoryEffects: readonly ArmMetadata[] | undefined = activeMetricName
+    ? analysisHistory
+        .find((s) => s.effectSizesByMetric?.has(activeMetricName))
+        ?.effectSizesByMetric?.get(activeMetricName)
+    : analysisHistory.find((s) => s.banditEffects !== undefined)?.banditEffects;
+
+  const armMetadata: readonly ArmMetadata[] =
+    orderedArmEffects ?? (fallbackHistoryEffects ? orderBySpecArmIds(fallbackHistoryEffects, specArmIds) : []);
+
+  const { timeseriesData, minDate, maxDate } = transformAnalysisForForestTimeseriesPlot(
     analysisHistory,
     activeMetricName,
   );
@@ -658,12 +680,7 @@ export default function ExperimentViewPage() {
                     )}
 
                     {selectedAnalysisState.data && (
-                      <ForestPlot
-                        effectSizes={activeMetricEffectSizes}
-                        banditEffects={selectedAnalysisState.banditEffects}
-                        minX={ciBounds[0]}
-                        maxX={ciBounds[1]}
-                      />
+                      <ForestPlot armEffects={orderedArmEffects} minX={ciBounds[0]} maxX={ciBounds[1]} />
                     )}
 
                     {analysisHistoryError && (

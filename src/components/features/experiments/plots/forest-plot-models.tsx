@@ -1,9 +1,13 @@
 import { ExperimentAnalysisResponse } from '@/api/methods.schemas';
 
-export interface EffectSizeData {
-  isBaseline: boolean;
+export interface ArmMetadata {
   armId: string;
   armName: string;
+  isBaseline: boolean;
+}
+
+export interface EffectSizeData extends ArmMetadata {
+  kind: 'freq';
   baselineEffect: number;
   absDifference: number; // absolute difference from baseline effect, or 0 if it's the baseline itself
   absEffect: number;
@@ -20,10 +24,8 @@ export interface EffectSizeData {
   isMissingAllValues: boolean;
 }
 
-export interface BanditEffectData {
-  armId: string;
-  armName: string;
-
+export interface BanditEffectData extends ArmMetadata {
+  kind: 'bandit';
   postPredMean: number;
   postPredStd: number;
   postPredCI95Lower: number;
@@ -75,10 +77,4 @@ export interface TimeSeriesDataPoint {
   dateTimestampMs: number; // Timestamp in milliseconds for numeric axis
   armEffects: Map<string, ArmDataPoint>; // armId => ArmDataPoint
   key: string; // Key to identify an analysis snapshot backing this data
-}
-
-export interface ArmMetadata {
-  id: string;
-  name: string;
-  isBaseline: boolean;
 }

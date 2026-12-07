@@ -36,6 +36,12 @@ test('describeDesignSpecError lists each zod issue with its path', () => {
   ]);
 });
 
+test('describeDesignSpecError omits the path prefix for root-level zod issues', () => {
+  const result = z.object({ power: z.number() }).strict().safeParse({ power: 0.8, extra: true });
+
+  expect(describeDesignSpecError(result.error)).toMatch(/^Unrecognized key/);
+});
+
 test('describeDesignSpecError uses the message of a plain error', () => {
   const message = 'arm_weights: All arms must have weights set, or none should have weights.';
 

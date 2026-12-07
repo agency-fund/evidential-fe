@@ -477,17 +477,25 @@ export const ExperimentForm: WizardForm<ExperimentFormData, ExperimentScreenId, 
               : { arm_name: '', arm_description: '', mean_prior: undefined, stddev_prior: undefined, arm_weight: 0 };
           const newArms = [...arms, newArm];
           const equalWeight = parseFloat((100 / newArms.length).toFixed(1));
-          return { ...data, bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) } };
+          return {
+            ...data,
+            bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) },
+            createExperimentError: undefined,
+          };
         }
         if (msg.type === 'remove-arm') {
           const newArms = arms.filter((_, i) => i !== msg.index);
           const equalWeight = newArms.length > 0 ? parseFloat((100 / newArms.length).toFixed(1)) : 0;
-          return { ...data, bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) } };
+          return {
+            ...data,
+            bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) },
+            createExperimentError: undefined,
+          };
         }
         if (msg.type === 'update-arm') {
           const newArms = [...arms];
           newArms[msg.index] = { ...newArms[msg.index], [msg.field]: msg.value };
-          return { ...data, bandit: { ...data.bandit, arms: newArms } };
+          return { ...data, bandit: { ...data.bandit, arms: newArms }, createExperimentError: undefined };
         }
         if (msg.type === 'set-create-response') {
           return {
@@ -506,7 +514,7 @@ export const ExperimentForm: WizardForm<ExperimentFormData, ExperimentScreenId, 
         }
         if (msg.type === 'set-weights') {
           const newArms = arms.map((arm, i) => ({ ...arm, arm_weight: msg.weights[i] }));
-          return { ...data, bandit: { ...data.bandit, arms: newArms } };
+          return { ...data, bandit: { ...data.bandit, arms: newArms }, createExperimentError: undefined };
         }
         return data;
       },
@@ -663,6 +671,7 @@ export const ExperimentForm: WizardForm<ExperimentFormData, ExperimentScreenId, 
           return {
             ...data,
             strata: removeFieldByName(msg.strata, data.primaryKey),
+            createExperimentError: undefined,
           };
         }
 
