@@ -24,8 +24,11 @@ import { NavigationButtons } from '@/components/features/experiments/navigation-
 import { InfoCircledIcon, PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { useCreateExperiment, useListOrganizationDatasources } from '@/api/admin';
 import { useCurrentOrganization } from '@/providers/organization-provider';
-import { convertToBanditCreateRequest } from '@/app/experiments/create/experiment-form/experiment-form-helpers';
-import { CreateExperimentResponse } from '@/api/methods.schemas';
+import {
+  convertToBanditCreateRequest,
+  describeDesignSpecError,
+} from '@/app/experiments/create/experiment-form/experiment-form-helpers';
+import { CreateExperimentRequest, CreateExperimentResponse } from '@/api/methods.schemas';
 import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { isUsableDatasource } from '@/services/genapi-helpers';
@@ -41,10 +44,10 @@ import {
 export type ExperimentDescribeBanditArmsMessage =
   | { type: 'add-arm' }
   | { type: 'remove-arm'; index: number }
-  | { type: 'update-arm'; index: number; field: keyof BanditArm; value: string | number }
+  | { type: 'update-arm'; index: number; field: keyof BanditArm; value: string | number | undefined }
   | { type: 'set-weights'; weights: number[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
-  | { type: 'set-create-error'; response: ErrorType<unknown> }
+  | { type: 'set-create-error'; response: ErrorType<unknown> | undefined }
   | { type: 'set-datasource-id'; datasourceId: string };
 
 interface ArmCardProps {
@@ -231,6 +234,7 @@ export const ExperimentDescribeBanditArmsScreen = ({
   });
 
   const [showPriors, setShowPriors] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
   const arms = data.bandit?.arms ?? [];
   const priorType = data.bandit?.priorType ?? 'normal';
@@ -238,6 +242,8 @@ export const ExperimentDescribeBanditArmsScreen = ({
   const formValid = isFormValid(data, showPriors);
 
   const handleCreate = async () => {
+    setValidationError(null);
+    dispatch({ type: 'set-create-error', response: undefined });
     if (!datasourceId) {
       console.error('No datasource available to create the experiment against.');
       return;
@@ -245,7 +251,15 @@ export const ExperimentDescribeBanditArmsScreen = ({
     if (!isFormValid(data, showPriors)) {
       return;
     }
-    const request = convertToBanditCreateRequest(data);
+
+    let request: CreateExperimentRequest;
+    try {
+      request = convertToBanditCreateRequest(data);
+    } catch (err) {
+      setValidationError(describeDesignSpecError(err));
+      return;
+    }
+
     await triggerCreate(request, { throwOnError: false });
   };
 
@@ -264,10 +278,10 @@ export const ExperimentDescribeBanditArmsScreen = ({
       const equalWeight = parseFloat((100 / arms.length).toFixed(1));
       dispatch({ type: 'set-weights', weights: arms.map(() => equalWeight) });
       for (let i = 0; i < arms.length; i++) {
-        dispatch({ type: 'update-arm', index: i, field: 'alpha_prior', value: '' });
-        dispatch({ type: 'update-arm', index: i, field: 'beta_prior', value: '' });
-        dispatch({ type: 'update-arm', index: i, field: 'mean_prior', value: '' });
-        dispatch({ type: 'update-arm', index: i, field: 'stddev_prior', value: '' });
+        dispatch({ type: 'update-arm', index: i, field: 'alpha_prior', value: undefined });
+        dispatch({ type: 'update-arm', index: i, field: 'beta_prior', value: undefined });
+        dispatch({ type: 'update-arm', index: i, field: 'mean_prior', value: undefined });
+        dispatch({ type: 'update-arm', index: i, field: 'stddev_prior', value: undefined });
       }
     }
   };
@@ -359,6 +373,7 @@ export const ExperimentDescribeBanditArmsScreen = ({
         </Flex>
       </Flex>
 
+      {validationError && <GenericErrorCallout title="Validation failed" message={validationError} />}
       {data.createExperimentError && (
         <GenericErrorCallout
           title="Failed to create experiment"

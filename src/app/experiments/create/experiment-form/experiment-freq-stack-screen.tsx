@@ -1,17 +1,19 @@
 import { ScreenProps } from '@/services/wizard/wizard-types';
 import { ExperimentFormData, ExperimentScreenId } from '@/app/experiments/create/experiment-form/experiment-form-types';
 import { PowerCheckOption } from '@/app/experiments/create/experiment-form/experiment-form-types';
+import { useState } from 'react';
 import { Card, Flex, Heading } from '@radix-ui/themes';
 import { MetricBuilder, MetricBuilderAction } from '@/components/features/experiments/metric-builder';
 import { FilterBuilder } from '@/components/features/experiments/querybuilder/filter-builder';
 import { StrataBuilder } from '@/components/features/experiments/strata-builder';
 import { useCreateExperiment, useInspectTableInDatasource } from '@/api/admin';
-import { CreateExperimentResponse, FieldMetadata, Filter } from '@/api/methods.schemas';
+import { CreateExperimentRequest, CreateExperimentResponse, FieldMetadata, Filter } from '@/api/methods.schemas';
 import { PowerCheckSection, PowerCheckSectionAction } from './power-check-section';
 import { ClusterStatisticsSectionAction } from './cluster-statistics-section';
 import { NavigationButtons } from '@/components/features/experiments/navigation-buttons';
 import {
   convertToFrequentistDesignSpec,
+  describeDesignSpecError,
   isPowerCheckForOtherOneTimeMode,
   removeFieldByName,
 } from '@/app/experiments/create/experiment-form/experiment-form-helpers';
@@ -27,7 +29,7 @@ export type ExperimentFreqStackScreenMessage =
   | { type: 'set-filters'; filters: Filter[] }
   | { type: 'set-strata'; strata: FieldMetadata[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
-  | { type: 'set-create-error'; response: ErrorType<unknown> };
+  | { type: 'set-create-error'; response: ErrorType<unknown> | undefined };
 
 const getPrimaryAnalysisAvailableN = (data: ExperimentFormData): number | undefined => {
   if (!data.powerCheckResponse || !data.primaryMetric) return undefined;
@@ -138,6 +140,7 @@ export const ExperimentFreqStackScreen = ({
   navigatePrev,
   navigateNext,
 }: ScreenProps<ExperimentFormData, ExperimentFreqStackScreenMessage, ExperimentScreenId>) => {
+  const [validationError, setValidationError] = useState<string | null>(null);
   const { data: tableData } = useInspectTableInDatasource(data.datasourceId ?? '', data.tableName ?? '', {
     refresh: false,
   });
@@ -173,18 +176,28 @@ export const ExperimentFreqStackScreen = ({
   const nextTooltip = nextEnabled ? undefined : nextDisabledReasons.join('\n');
 
   const handleCreate = async () => {
-    const designSpec = convertToFrequentistDesignSpec(data);
-    const powerAnalyses =
-      data.sampleSizeOption === PowerCheckOption.ENTER_OWN ||
-      data.sampleSizeOption === PowerCheckOption.USE_ALL_NON_NULL_SAMPLES
-        ? data.mdePowerCheckResponse
-        : data.powerCheckResponse;
+    setValidationError(null);
+    dispatch({ type: 'set-create-error', response: undefined });
 
-    const createExperimentRequest = createExperimentBody.strict().parse({
-      design_spec: designSpec,
-      power_analyses: powerAnalyses,
-      webhooks: data.selectedWebhookIds && data.selectedWebhookIds.length > 0 ? data.selectedWebhookIds : [],
-    });
+    let createExperimentRequest: CreateExperimentRequest;
+    try {
+      const designSpec = convertToFrequentistDesignSpec(data);
+      const powerAnalyses =
+        data.sampleSizeOption === PowerCheckOption.ENTER_OWN ||
+        data.sampleSizeOption === PowerCheckOption.USE_ALL_NON_NULL_SAMPLES
+          ? data.mdePowerCheckResponse
+          : data.powerCheckResponse;
+
+      createExperimentRequest = createExperimentBody.strict().parse({
+        design_spec: designSpec,
+        power_analyses: powerAnalyses,
+        webhooks: data.selectedWebhookIds && data.selectedWebhookIds.length > 0 ? data.selectedWebhookIds : [],
+      });
+    } catch (err) {
+      setValidationError(describeDesignSpecError(err));
+      return;
+    }
+
     await triggerCreate(createExperimentRequest, { throwOnError: false });
   };
 
@@ -240,13 +253,15 @@ export const ExperimentFreqStackScreen = ({
         )}
       </Flex>
 
+      {validationError && <GenericErrorCallout title="Validation failed" message={validationError} />}
       {data.createExperimentError && (
         <GenericErrorCallout
-          title={'Failed to create experiment'}
+          title="Failed to create experiment"
           error={data.createExperimentError}
           datasourceId={data.datasourceId}
         />
       )}
+
       <NavigationButtons
         onPrev={navigatePrev}
         onNext={handleCreate}
