@@ -431,7 +431,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     width={Y_AXIS_WIDTH_PX}
                     tick={false}
                     style={COMMON_AXIS_STYLE}
-                    dataKey={(dataPoint: EffectSizeData) => dataPoint.armName}
+                    dataKey={(dataPoint: EffectSizeData) => dataPoint.armId}
                   />
 
                   {/* Control arm mean - vertical marker below points and CIs */}
@@ -457,7 +457,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     return (
                       <HorizontalConfidenceInterval
                         key={d.armId}
-                        armName={d.armName}
+                        armId={d.armId}
                         lower={d.ci95Lower}
                         upper={d.ci95Upper}
                         strokeColor={strokeColor}
@@ -561,7 +561,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                   width={Y_AXIS_WIDTH_PX}
                   tick={false}
                   style={COMMON_AXIS_STYLE}
-                  dataKey={(dataPoint: BanditEffectData) => dataPoint.armName}
+                  dataKey={(dataPoint: BanditEffectData) => dataPoint.armId}
                 />
 
                 {/* arm mean markers - vertical marker below points and CIs */}
@@ -582,7 +582,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                   return (
                     <HorizontalConfidenceInterval
                       key={e.armId}
-                      armName={e.armName}
+                      armId={e.armId}
                       lower={e.postPredCI95Lower}
                       upper={e.postPredCI95Upper}
                       strokeColor={strokeColor}
