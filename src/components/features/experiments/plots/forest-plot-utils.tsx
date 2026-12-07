@@ -632,6 +632,28 @@ export const transformAnalysisForForestTimeseriesPlot = (
   };
 };
 
+export const formatValue = (value: number): string => {
+  if (!Number.isFinite(value)) return '--';
+  // Show <= 2 decimal places only for values < 100
+  const formatted =
+    Math.abs(value) >= 100 || value === 0
+      ? value.toFixed()
+      : Math.abs(value) >= 1
+        ? value.toFixed(1)
+        : value.toFixed(2);
+  // Drop the sign of tiny negative values that round to zero, e.g. "-0.00" from floating-point noise.
+  return formatted.replace(/^-(?=[0.]+$)/, '');
+};
+
+export const formatPct = (value: number): string => {
+  if (!isFinite(value)) return '--';
+  // Cap large percentages so they fit in the table column; the tooltip shows the exact value.
+  // The cap starts at 999.5 because formatValue rounds 999.5 up to "1000".
+  if (value >= 999.5) return '>999%';
+  if (value <= -999.5) return '<-999%';
+  return `${formatValue(value)}%`;
+};
+
 // Re-export the interfaces and types for backward compatibility
 export type {
   FreqEffectSizeData,
