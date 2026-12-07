@@ -30,7 +30,7 @@ import { InfoCircledIcon } from '@radix-ui/react-icons';
 
 interface ForestTimeseriesPlotProps {
   data: TimeSeriesDataPoint[];
-  armMetadata: ArmMetadata[];
+  armMetadata: readonly ArmMetadata[];
   minDate: Date;
   maxDate: Date;
   confidenceLevel?: number;
@@ -40,7 +40,7 @@ interface ForestTimeseriesPlotProps {
 
 // Custom tooltip for the timeseries
 interface CustomTimeseriesTooltipProps extends TooltipContentProps {
-  armMetadata: ArmMetadata[];
+  armMetadata: readonly ArmMetadata[];
   selectedArmId: string | null;
   confidenceLevel: number;
 }
@@ -67,17 +67,17 @@ function CustomTimeseriesTooltip({
           {tsDataPoint.date}
         </Text>
         {armMetadata.map((armInfo, index) => {
-          const armData = tsDataPoint.armEffects.get(armInfo.id);
+          const armData = tsDataPoint.armEffects.get(armInfo.armId);
           if (!armData) return null;
 
           const textColorEnum = getArmColorEnumForText(index, armInfo.isBaseline);
-          const isSelected = selectedArmId === armInfo.id;
+          const isSelected = selectedArmId === armInfo.armId;
 
           return (
-            <Flex key={armInfo.id} direction="column" gap="1">
+            <Flex key={armInfo.armId} direction="column" gap="1">
               <Flex direction="row" gap="1" align="center">
                 <Text size={isSelected ? '4' : '2'} weight="bold" color={textColorEnum}>
-                  {armInfo.name || armInfo.id}:
+                  {armInfo.armName || armInfo.armId}:
                 </Text>
                 <Text size="2"> {armData.absMean.toFixed(2)}</Text>
               </Flex>
@@ -103,8 +103,8 @@ export default function ForestTimeseriesPlot({
   onPointClick,
 }: ForestTimeseriesPlotProps) {
   const [selectedArmId, setSelectedArmId] = useState<string | null>(null);
-  const fallbackArmId = armMetadata.find((arm) => arm.isBaseline)?.id ?? armMetadata[0]?.id ?? null;
-  const effectiveSelectedArmId = armMetadata.some((arm) => arm.id === selectedArmId) ? selectedArmId : fallbackArmId;
+  const fallbackArmId = armMetadata.find((arm) => arm.isBaseline)?.armId ?? armMetadata[0]?.armId ?? null;
+  const effectiveSelectedArmId = armMetadata.some((arm) => arm.armId === selectedArmId) ? selectedArmId : fallbackArmId;
 
   // Updates the plot and tooltip, and notifies parent of what snapshot was clicked.
   const handlePointClick = (armId: string, snapshotKey: string) => {
@@ -128,12 +128,12 @@ export default function ForestTimeseriesPlot({
   armMetadata.forEach((arm) => {
     const points: JitteredLineInputData<TimeSeriesDataPoint>[] = [];
     chartData.forEach((d) => {
-      const armData = d.armEffects.get(arm.id);
+      const armData = d.armEffects.get(arm.armId);
       if (armData) {
         points.push({ x: d.dateTimestampMs, y: armData.absMean, userPayload: d });
       }
     });
-    armPointsMap.set(arm.id, points);
+    armPointsMap.set(arm.armId, points);
   });
 
   const yAxisValues: number[] = [];
@@ -229,13 +229,13 @@ export default function ForestTimeseriesPlot({
               }}
               formatter={(value) => {
                 // value is the name passed to the line, i.e. the arm id
-                const index = armMetadata.findIndex((arm) => arm.id === value);
+                const index = armMetadata.findIndex((arm) => arm.armId === value);
                 const arm = armMetadata[index];
                 const textColorEnum = getArmColorEnumForText(index, arm.isBaseline);
-                const selected = arm.id === effectiveSelectedArmId;
+                const selected = arm.armId === effectiveSelectedArmId;
                 return (
-                  <Text size="3" weight={selected ? 'bold' : 'regular'} color={textColorEnum} key={arm.id}>
-                    {arm.name}
+                  <Text size="3" weight={selected ? 'bold' : 'regular'} color={textColorEnum} key={arm.armId}>
+                    {arm.armName}
                   </Text>
                 );
               }}
@@ -246,38 +246,38 @@ export default function ForestTimeseriesPlot({
 
             {/* Render jittered line segments with dots for each arm */}
             {armMetadata.map((armInfo, index) => {
-              const selected = effectiveSelectedArmId === armInfo.id;
+              const selected = effectiveSelectedArmId === armInfo.armId;
               // Always emphasize dots (use true for isSelected in getArmColor)
               const baseDotColor = getArmColor(index, armInfo.isBaseline, true);
               const fillDotColor = getColorWithSignificance(baseDotColor, Significance.No, selected);
               return (
                 <JitteredLine
-                  key={`line_${armInfo.id}`}
-                  data={armPointsMap.get(armInfo.id) || []}
+                  key={`line_${armInfo.armId}`}
+                  data={armPointsMap.get(armInfo.armId) || []}
                   dataKey="dateTimestampMs"
                   xDomain={domainXAxis}
                   jitterOffset={calculateJitterOffset(index, armMetadata.length)}
                   color={getArmColor(index, armInfo.isBaseline, selected)}
-                  name={armInfo.id}
+                  name={armInfo.armId}
                   showDots
                   dotConfig={{ fill: fillDotColor, stroke: baseDotColor }}
                   activeDotConfig={{ fill: fillDotColor, stroke: baseDotColor }}
-                  onPointClick={(tsDataPoint) => handlePointClick(armInfo.id, tsDataPoint.key)}
+                  onPointClick={(tsDataPoint) => handlePointClick(armInfo.armId, tsDataPoint.key)}
                 />
               );
             })}
 
             {/* Render confidence intervals for each arm */}
             {armMetadata.map((armInfo, index) => {
-              const selected = effectiveSelectedArmId === armInfo.id;
+              const selected = effectiveSelectedArmId === armInfo.armId;
               return (
                 <ConfidenceInterval
-                  key={`ci_${armInfo.id}`}
+                  key={`ci_${armInfo.armId}`}
                   chartData={chartData}
-                  armId={armInfo.id}
+                  armId={armInfo.armId}
                   baseColor={getArmColor(index, armInfo.isBaseline, selected)}
                   jitterOffset={calculateJitterOffset(index, armMetadata.length)}
-                  onClick={(tsDataPoint) => handlePointClick(armInfo.id, tsDataPoint.key)}
+                  onClick={(tsDataPoint) => handlePointClick(armInfo.armId, tsDataPoint.key)}
                 />
               );
             })}

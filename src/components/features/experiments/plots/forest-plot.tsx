@@ -45,21 +45,15 @@ const COLORS = {
 
 interface ForestPlotProps {
   /** Arm rows in design-spec order (spec index 0 is drawn at the top). */
-  effectSizes?: EffectSizeData[];
-  banditEffects?: BanditEffectData[];
+  armEffects?: EffectSizeData[] | BanditEffectData[];
   // If provided, use these values as hints for the x-axis domain.
   // May still be adjusted to accommodate the displayed effect sizes.
   minX?: number;
   maxX?: number;
 }
 
-const isFrequentistPayload = (payload: EffectSizeData | BanditEffectData): payload is EffectSizeData => {
-  return 'isBaseline' in payload;
-};
-
-const isBanditPayload = (payload: EffectSizeData | BanditEffectData): payload is BanditEffectData => {
-  return 'postPredMean' in payload;
-};
+const isFrequentistEffects = (effects: EffectSizeData[] | BanditEffectData[]): effects is EffectSizeData[] =>
+  effects.length > 0 && effects[0].kind === 'freq';
 
 // Function to create a diamond shape
 const createDiamondShape = (cx: number = 0, cy: number = 0, size: number = 6) => {
@@ -258,67 +252,63 @@ function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipPr
   if (!state && (!active || !payload || !payload.length)) return null;
 
   // Use the payload from our state if it exists, otherwise the default props payload.
-  const data = state?.payload ?? payload[0].payload;
+  const data = (state?.payload ?? payload?.[0]?.payload) as EffectSizeData | BanditEffectData | undefined;
+  if (!data) return null;
 
-  if (isFrequentistPayload(data)) {
-    return (
-      <Card onMouseLeave={onMouseLeave} style={{ padding: '8px' }}>
-        <Text weight="bold">{data.armName}</Text>
-        <Flex direction="row" gap="2">
-          <Flex direction="column" gap="2" align="end">
-            <Text>Arm Mean: </Text>
-            {!data.isBaseline && <Text>Difference: </Text>}
-            <Text>{data.isBaseline ? 'Mean 95% CI: ' : 'Diff 95% CI: '}</Text>
-            <Text>Std. error: </Text>
-            {!data.isBaseline && <Text>p-value: </Text>}
-          </Flex>
-          <Flex direction="column" gap="2">
-            <Text>{formatValue(data.absEffect)}</Text>
-            {!data.isBaseline && (
-              <Text weight={data.significant ? 'bold' : undefined}>
-                {formatValue(data.absDifference)}
-                {isFinite(data.relEffectPct) ? ` (${formatValue(data.relEffectPct)}%)` : ' (--%)'}
+  switch (data.kind) {
+    case 'freq':
+      return (
+        <Card onMouseLeave={onMouseLeave} style={{ padding: '8px' }}>
+          <Text weight="bold">{data.armName}</Text>
+          <Flex direction="row" gap="2">
+            <Flex direction="column" gap="2" align="end">
+              <Text>Arm Mean: </Text>
+              {!data.isBaseline && <Text>Difference: </Text>}
+              <Text>{data.isBaseline ? 'Mean 95% CI: ' : 'Diff 95% CI: '}</Text>
+              <Text>Std. error: </Text>
+              {!data.isBaseline && <Text>p-value: </Text>}
+            </Flex>
+            <Flex direction="column" gap="2">
+              <Text>{formatValue(data.absEffect)}</Text>
+              {!data.isBaseline && (
+                <Text weight={data.significant ? 'bold' : undefined}>
+                  {formatValue(data.absDifference)}
+                  {isFinite(data.relEffectPct) ? ` (${formatValue(data.relEffectPct)}%)` : ' (--%)'}
+                </Text>
+              )}
+              <Text>
+                [{data.ci95Lower.toFixed(2)}, {data.ci95Upper.toFixed(2)}]
               </Text>
-            )}
-            <Text>
-              [{data.ci95Lower.toFixed(2)}, {data.ci95Upper.toFixed(2)}]
-            </Text>
-            <Text>{data.stdError ? formatValue(data.stdError) : '--'}</Text>
-            {!data.isBaseline && <Text>{data.pValue?.toFixed(3) ?? '--'}</Text>}
+              <Text>{data.stdError ? formatValue(data.stdError) : '--'}</Text>
+              {!data.isBaseline && <Text>{data.pValue?.toFixed(3) ?? '--'}</Text>}
+            </Flex>
           </Flex>
-        </Flex>
-      </Card>
-    );
-  } else if (isBanditPayload(data)) {
-    return (
-      <Card onMouseLeave={onMouseLeave} style={{ padding: '8px' }}>
-        <Text weight="bold">{data.armName}</Text>
-        <Flex direction="row" gap="2">
-          <Flex direction="column" gap="2" align="end">
-            <Text>Mean outcome: </Text>
-            <Text>95% CI: </Text>
-            <Text>Std. deviation: </Text>
+        </Card>
+      );
+    case 'bandit':
+      return (
+        <Card onMouseLeave={onMouseLeave} style={{ padding: '8px' }}>
+          <Text weight="bold">{data.armName}</Text>
+          <Flex direction="row" gap="2">
+            <Flex direction="column" gap="2" align="end">
+              <Text>Mean outcome: </Text>
+              <Text>95% CI: </Text>
+              <Text>Std. deviation: </Text>
+            </Flex>
+            <Flex direction="column" gap="2">
+              <Text>{data.postPredMean.toFixed(2)}</Text>
+              <Text>
+                [{data.postPredCI95Lower.toFixed(2)}, {data.postPredCI95Upper.toFixed(2)}]
+              </Text>
+              <Text>{data.postPredStd.toFixed(2)}</Text>
+            </Flex>
           </Flex>
-          <Flex direction="column" gap="2">
-            <Text>{data.postPredMean.toFixed(2)}</Text>
-            <Text>
-              [{data.postPredCI95Lower.toFixed(2)}, {data.postPredCI95Upper.toFixed(2)}]
-            </Text>
-            <Text>{data.postPredStd.toFixed(2)}</Text>
-          </Flex>
-        </Flex>
-      </Card>
-    );
+        </Card>
+      );
   }
-  return null;
 }
 
-export function ForestPlot({
-  effectSizes: specEffectSizes,
-  banditEffects: specBanditEffects,
-  minX: minXProp,
-  maxX: maxXProp,
-}: ForestPlotProps) {
+export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: ForestPlotProps) {
   // Our custom state gives us more control over the data to use in the tooltip vs the default props.
   const [tooltipState, setTooltipState] = useState<TooltipState>({ active: false, payload: null });
 
@@ -332,7 +322,7 @@ export function ForestPlot({
   const handleHideTooltip = () => setTooltipState({ active: false, payload: null });
 
   // Only render if we have data
-  if ((!specEffectSizes && !specBanditEffects) || (specEffectSizes?.length === 0 && specBanditEffects?.length === 0)) {
+  if (!armEffects || armEffects.length === 0) {
     return (
       <Callout.Root color={'orange'}>
         <Callout.Icon>
@@ -343,45 +333,27 @@ export function ForestPlot({
     );
   }
 
-  // Recharts category Y draws index 0 at the bottom. Reverse so spec index 0 is at the top.
-  const effectSizes = specEffectSizes?.toReversed();
-  const banditEffects = specBanditEffects?.toReversed();
-
-  const isFrequentist = effectSizes !== undefined;
-  const isBandit = banditEffects !== undefined;
-
-  // Flatten effect sizes into array of CI bounds for axis calculation.
-  // Skip the baseline arm's CI: it is not drawn, and including it would stretch the domain
-  // symmetrically around 0 even when every treatment interval sits on one side.
-  const xAxisValues = isFrequentist
-    ? effectSizes.flatMap((d) =>
-        d.isBaseline || !Number.isFinite(d.ci95) ? [d.absDifference] : [d.absDifference, d.ci95Lower, d.ci95Upper],
-      )
-    : banditEffects!.flatMap((d) => [
-        Math.min(d.postPredabsCI95Lower, d.priorPredabsCI95Lower),
-        Math.max(d.postPredabsCI95Upper, d.priorPredabsCI95Upper),
-      ]);
-  const {
-    minX,
-    maxX,
-    ticks: xGridPoints,
-  } = isFrequentist
-    ? computeFrequentistForestXAxis(xAxisValues, minXProp, maxXProp)
-    : banditForestXAxis(xAxisValues, minXProp, maxXProp);
-
   // Adjust plot height based on the number of arms.
-  const lenEffects = isFrequentist ? effectSizes.length : banditEffects!.length;
-  const chartHeightPx = ROW_HEIGHT * lenEffects + HEADER_HEIGHT + X_AXIS_HEIGHT;
+  const chartHeightPx = ROW_HEIGHT * armEffects.length + HEADER_HEIGHT + X_AXIS_HEIGHT;
 
-  if (isFrequentist) {
-    if (!specEffectSizes) return null;
-    const missingControlArm = specEffectSizes.find((e) => e.isBaseline && e.isMissingAllValues);
-    const baselineArm = specEffectSizes.find((e) => e.isBaseline) ?? specEffectSizes[0];
+  if (isFrequentistEffects(armEffects)) {
+    // Recharts category Y draws index 0 at the bottom. Reverse so spec index 0 is at the top.
+    const effectSizes = armEffects.toReversed();
+    // Flatten effect sizes into array of CI bounds for axis calculation.
+    // Skip the baseline arm's CI: it is not drawn, and including it would stretch the domain
+    // symmetrically around 0 even when every treatment interval sits on one side.
+    const xAxisValues = effectSizes.flatMap((d) =>
+      d.isBaseline || !Number.isFinite(d.ci95) ? [d.absDifference] : [d.absDifference, d.ci95Lower, d.ci95Upper],
+    );
+    const { minX, maxX, ticks: xGridPoints } = computeFrequentistForestXAxis(xAxisValues, minXProp, maxXProp);
+
+    const missingControlArm = armEffects.find((e) => e.isBaseline && e.isMissingAllValues);
+    const baselineArm = armEffects.find((e) => e.isBaseline) ?? armEffects[0];
     // Filter arms with issues and create specific messages for each. Without control values, no arm has
     // statistical results, so a single message about the control replaces those warnings.
     const armsWithIssues = missingControlArm
-      ? specEffectSizes.filter((e) => e.isMissingAllValues && !e.isBaseline)
-      : specEffectSizes.filter((e) => e.isMissingAllValues || e.invalidStatTest);
+      ? armEffects.filter((e) => e.isMissingAllValues && !e.isBaseline)
+      : armEffects.filter((e) => e.isMissingAllValues || e.invalidStatTest);
     return (
       <Flex direction="column" gap="3">
         {missingControlArm ? (
@@ -421,7 +393,7 @@ export function ForestPlot({
             Difference from {baselineArm.armName}
           </Heading>
           <Flex align="start">
-            <FreqStatsTable effectSizes={specEffectSizes} />
+            <FreqStatsTable effectSizes={armEffects} />
             <Box flexGrow="1" minWidth="0" height={`${chartHeightPx}px`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart
@@ -535,104 +507,111 @@ export function ForestPlot({
         </Flex>
       </Flex>
     );
-  } else if (isBandit) {
-    if (!specBanditEffects) return null;
-    return (
-      <Flex direction="column" gap="3">
-        <Flex direction="column" gap="2">
-          <Heading size="2" align="center">
-            Estimated Average Outcomes Given Observations So Far
-          </Heading>
-          <Flex align="start">
-            <BanditStatsTable banditEffects={specBanditEffects} />
-            <Box flexGrow="1" minWidth="0" height={`${chartHeightPx}px`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <ScatterChart
-                  onMouseLeave={handleHideTooltip}
-                  margin={{ top: HEADER_HEIGHT, right: 32, bottom: 0, left: 0 }}
-                >
-                  {/* Handle explicit display of the tooltip to allow selecting and copying values. */}
-                  <Tooltip
-                    active={tooltipState.active}
-                    defaultIndex={0} // need a default to still show content if we first mouseover a CI instead of data point
-                    wrapperStyle={{ pointerEvents: 'auto' }}
-                    content={(props) => (
-                      <CustomTooltip {...props} state={tooltipState} onMouseLeave={handleHideTooltip} />
-                    )}
-                  />
+  }
 
-                  <CartesianGrid strokeDasharray="3 3" />
+  // Recharts category Y draws index 0 at the bottom. Reverse so spec index 0 is at the top.
+  const banditEffects = armEffects.toReversed();
+  const xAxisValues = banditEffects.flatMap((d) => [
+    Math.min(d.postPredabsCI95Lower, d.priorPredabsCI95Lower),
+    Math.max(d.postPredabsCI95Upper, d.priorPredabsCI95Upper),
+  ]);
+  const { minX, maxX, ticks: xGridPoints } = banditForestXAxis(xAxisValues, minXProp, maxXProp);
 
-                  <XAxis
-                    type="number"
-                    dataKey="postPredMean"
-                    height={X_AXIS_HEIGHT}
-                    interval="preserveStartEnd"
-                    scale="linear"
-                    domain={[minX, maxX]}
-                    style={COMMON_AXIS_STYLE}
-                    ticks={xGridPoints} // use our own ticks due to auto rendering issues
-                    tickFormatter={formatValue}
-                  />
-                  <YAxis
-                    type="category"
+  return (
+    <Flex direction="column" gap="3">
+      <Flex direction="column" gap="2">
+        <Heading size="2" align="center">
+          Estimated Average Outcomes Given Observations So Far
+        </Heading>
+        <Flex align="start">
+          <BanditStatsTable banditEffects={armEffects} />
+          <Box flexGrow="1" minWidth="0" height={`${chartHeightPx}px`}>
+            <ResponsiveContainer width="100%" height="100%">
+              <ScatterChart
+                onMouseLeave={handleHideTooltip}
+                margin={{ top: HEADER_HEIGHT, right: 32, bottom: 0, left: 0 }}
+              >
+                {/* Handle explicit display of the tooltip to allow selecting and copying values. */}
+                <Tooltip
+                  active={tooltipState.active}
+                  defaultIndex={0} // need a default to still show content if we first mouseover a CI instead of data point
+                  wrapperStyle={{ pointerEvents: 'auto' }}
+                  content={(props) => (
+                    <CustomTooltip {...props} state={tooltipState} onMouseLeave={handleHideTooltip} />
+                  )}
+                />
+
+                <CartesianGrid strokeDasharray="3 3" />
+
+                <XAxis
+                  type="number"
+                  dataKey="postPredMean"
+                  height={X_AXIS_HEIGHT}
+                  interval="preserveStartEnd"
+                  scale="linear"
+                  domain={[minX, maxX]}
+                  style={COMMON_AXIS_STYLE}
+                  ticks={xGridPoints} // use our own ticks due to auto rendering issues
+                  tickFormatter={formatValue}
+                />
+                <YAxis
+                  type="category"
+                  yAxisId="left"
+                  orientation="left"
+                  width={Y_AXIS_WIDTH_PX}
+                  tick={false}
+                  style={COMMON_AXIS_STYLE}
+                  dataKey={(dataPoint: BanditEffectData) => dataPoint.armName}
+                />
+
+                {/* arm mean markers - vertical marker below points and CIs */}
+                {banditEffects.map((e) => (
+                  <ReferenceLine
+                    key={e.armId}
+                    x={e.postPredMean}
                     yAxisId="left"
-                    orientation="left"
-                    width={Y_AXIS_WIDTH_PX}
-                    tick={false}
-                    style={COMMON_AXIS_STYLE}
-                    dataKey={(dataPoint: BanditEffectData) => dataPoint.armName}
+                    stroke={COLORS.BASELINE}
+                    strokeWidth={6}
+                    strokeDasharray="2 1"
                   />
+                ))}
 
-                  {/* arm mean markers - vertical marker below points and CIs */}
-                  {banditEffects.map((e) => (
-                    <ReferenceLine
+                {/* Confidence intervals - place under points */}
+                {banditEffects.map((e) => {
+                  const strokeColor: string = COLORS.DEFAULT_CI;
+                  return (
+                    <HorizontalConfidenceInterval
                       key={e.armId}
-                      x={e.postPredMean}
+                      armName={e.armName}
+                      lower={e.postPredCI95Lower}
+                      upper={e.postPredCI95Upper}
+                      strokeColor={strokeColor}
+                      onMouseEnter={() => handleShowTooltip(e)}
                       yAxisId="left"
-                      stroke={COLORS.BASELINE}
-                      strokeWidth={6}
-                      strokeDasharray="2 1"
                     />
-                  ))}
+                  );
+                })}
 
-                  {/* Confidence intervals - place under points */}
-                  {banditEffects.map((e) => {
-                    const strokeColor: string = COLORS.DEFAULT_CI;
-                    return (
-                      <HorizontalConfidenceInterval
-                        key={e.armId}
-                        armName={e.armName}
-                        lower={e.postPredCI95Lower}
-                        upper={e.postPredCI95Upper}
-                        strokeColor={strokeColor}
-                        onMouseEnter={() => handleShowTooltip(e)}
-                        yAxisId="left"
-                      />
-                    );
-                  })}
+                {/* Points showing the arm mean outcomes. No dataKey, as above: the axes' dataKeys position the points. */}
+                <Scatter
+                  onMouseEnter={handleScatterMouseEnter}
+                  data={banditEffects}
+                  yAxisId="left"
+                  shape={(props: ScatterPointItem) => {
+                    // Always return an element even if empty.
+                    if (!props.payload) return <g />;
 
-                  {/* Points showing the arm mean outcomes. No dataKey, as above: the axes' dataKeys position the points. */}
-                  <Scatter
-                    onMouseEnter={handleScatterMouseEnter}
-                    data={banditEffects}
-                    yAxisId="left"
-                    shape={(props: ScatterPointItem) => {
-                      // Always return an element even if empty.
-                      if (!props.payload) return <g />;
+                    const { cx: centerX, cy: centerY } = props;
+                    const fillColor: string = COLORS.DEFAULT;
 
-                      const { cx: centerX, cy: centerY } = props;
-                      const fillColor: string = COLORS.DEFAULT;
-
-                      return <circle cx={centerX} cy={centerY} r={6} fill={fillColor} stroke={COLORS.DEFAULT_CI} />;
-                    }}
-                  />
-                </ScatterChart>
-              </ResponsiveContainer>
-            </Box>
-          </Flex>
+                    return <circle cx={centerX} cy={centerY} r={6} fill={fillColor} stroke={COLORS.DEFAULT_CI} />;
+                  }}
+                />
+              </ScatterChart>
+            </ResponsiveContainer>
+          </Box>
         </Flex>
       </Flex>
-    );
-  } else return null;
+    </Flex>
+  );
 }
