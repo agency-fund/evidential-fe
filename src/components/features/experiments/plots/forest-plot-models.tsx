@@ -6,7 +6,7 @@ export interface ArmMetadata {
   isBaseline: boolean;
 }
 
-export interface EffectSizeData extends ArmMetadata {
+export interface FreqEffectSizeData extends ArmMetadata {
   kind: 'freq';
   baselineEffect: number;
   absDifference: number; // absolute difference from baseline effect, or 0 if it's the baseline itself
@@ -48,7 +48,7 @@ export interface AnalysisState {
   data: ExperimentAnalysisResponse | undefined;
   updated_at: Date;
   label: string;
-  effectSizesByMetric?: Map<string, EffectSizeData[]>;
+  effectSizesByMetric?: Map<string, FreqEffectSizeData[]>;
   banditEffects?: BanditEffectData[];
 }
 

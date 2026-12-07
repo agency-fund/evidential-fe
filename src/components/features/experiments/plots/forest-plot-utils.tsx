@@ -10,7 +10,7 @@ import {
   ArmDataPoint,
   ArmMetadata,
   BanditEffectData,
-  EffectSizeData,
+  FreqEffectSizeData,
   Significance,
   TimeSeriesDataPoint,
 } from './forest-plot-models';
@@ -117,10 +117,10 @@ export function orderBySpecArmIds<T extends Pick<ArmMetadata, 'armId'>>(
 export const precomputeFreqEffectsByMetric = (
   analysisData: ExperimentAnalysisResponse,
   alpha: number = 0.05,
-): Map<string, EffectSizeData[]> | undefined => {
+): Map<string, FreqEffectSizeData[]> | undefined => {
   if (!isFrequentistAnalysis(analysisData)) return undefined;
 
-  const effectSizesByMetric = new Map<string, EffectSizeData[]>();
+  const effectSizesByMetric = new Map<string, FreqEffectSizeData[]>();
   for (const metricAnalysis of analysisData.metric_analyses) {
     const effectSizes = _generateFreqEffectSizeData(metricAnalysis, alpha);
     effectSizesByMetric.set(metricAnalysis.metric_name, effectSizes);
@@ -201,7 +201,7 @@ export const computeBoundsForMetric = (
  * @param alpha - The significance threshold (e.g., 0.05 for 95% confidence)
  * @returns Array of effect size data for each arm
  */
-const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): EffectSizeData[] => {
+const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): FreqEffectSizeData[] => {
   // Extract data for visualization
   const controlArmIndex = analysis.arm_analyses.findIndex((a) => a.is_baseline);
   const controlArmAnalysis = analysis.arm_analyses[controlArmIndex];
@@ -210,7 +210,7 @@ const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): E
   const controlEstimate = isControlMissing ? NaN : (controlArmAnalysis.estimate ?? NaN); // regression intercept
 
   // Our data structure for visualization
-  const effectSizes: EffectSizeData[] = analysis.arm_analyses.map((armAnalysis, index) => {
+  const effectSizes: FreqEffectSizeData[] = analysis.arm_analyses.map((armAnalysis, index) => {
     const isBaseline = armAnalysis.is_baseline;
     const armId = armAnalysis.arm_id || 'MISSING_ARM_ID'; // should be impossible
     const armName = armAnalysis.arm_name || `Arm ${index}`;
@@ -634,7 +634,7 @@ export const transformAnalysisForForestTimeseriesPlot = (
 
 // Re-export the interfaces and types for backward compatibility
 export type {
-  EffectSizeData,
+  FreqEffectSizeData,
   BanditEffectData,
   AnalysisState,
   ArmDataPoint,
