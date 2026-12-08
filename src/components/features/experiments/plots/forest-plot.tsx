@@ -1,6 +1,6 @@
 'use client';
 import { ExclamationTriangleIcon, InfoCircledIcon } from '@radix-ui/react-icons';
-import { Box, Callout, Card, Flex, Grid, Heading, Text } from '@radix-ui/themes';
+import { Box, Callout, Card, Flex, Heading, Text } from '@radix-ui/themes';
 import {
   CartesianGrid,
   ReferenceLine,
@@ -22,14 +22,17 @@ import {
   evenAxisTicks,
   CONTROL_COLOR,
   DEFAULT_POINT_COLOR,
-  EffectSizeData,
+  FreqEffectData,
+  formatValue,
   NEGATIVE_COLOR,
   NEGATIVE_LIGHT_COLOR,
   POSITIVE_COLOR,
   POSITIVE_LIGHT_COLOR,
 } from './forest-plot-utils';
-import { Fragment, useState } from 'react';
+import { useState } from 'react';
 
+import { BanditStatsTable } from './bandit-stats-table';
+import { FreqStatsTable } from './freq-stats-table';
 import { HorizontalConfidenceInterval } from './horizontal-confidence-interval';
 
 // Color constants
@@ -45,53 +48,20 @@ const COLORS = {
 
 interface ForestPlotProps {
   /** Arm rows in design-spec order (spec index 0 is drawn at the top). */
-  armEffects?: EffectSizeData[] | BanditEffectData[];
+  armEffects?: FreqEffectData[] | BanditEffectData[];
   // If provided, use these values as hints for the x-axis domain.
   // May still be adjusted to accommodate the displayed effect sizes.
   minX?: number;
   maxX?: number;
 }
 
-const isFrequentistEffects = (effects: EffectSizeData[] | BanditEffectData[]): effects is EffectSizeData[] =>
+const isFrequentistEffects = (effects: FreqEffectData[] | BanditEffectData[]): effects is FreqEffectData[] =>
   effects.length > 0 && effects[0].kind === 'freq';
 
 // Function to create a diamond shape
 const createDiamondShape = (cx: number = 0, cy: number = 0, size: number = 6) => {
   return `${cx},${cy - size} ${cx + size},${cy} ${cx},${cy + size} ${cx - size},${cy}`;
 };
-
-const formatValue = (value: number): string => {
-  if (!Number.isFinite(value)) return '--';
-  // Show <= 2 decimal places only for values < 100
-  const formatted =
-    Math.abs(value) >= 100 || value === 0
-      ? value.toFixed()
-      : Math.abs(value) >= 1
-        ? value.toFixed(1)
-        : value.toFixed(2);
-  // Drop the sign of tiny negative values that round to zero, e.g. "-0.00" from floating-point noise.
-  return formatted.replace(/^-(?=[0.]+$)/, '');
-};
-
-const formatPct = (value: number): string => {
-  if (!isFinite(value)) return '--';
-  // Cap large percentages so they fit in the table column; the tooltip shows the exact value.
-  // The cap starts at 999.5 because formatValue rounds 999.5 up to "1000".
-  if (value >= 999.5) return '>999%';
-  if (value <= -999.5) return '<-999%';
-  return `${formatValue(value)}%`;
-};
-
-// The arm-name column grows to fit its content between MIN_NAME_WIDTH_PX and whatever fits inside
-// the grid's 50% maxWidth cap; names wider than that truncate.
-const MIN_NAME_WIDTH_PX = 88;
-const FREQ_COL_WIDTHS = { mean: 72, diff: 72, pct: 68 } as const;
-const BANDIT_COL_WIDTHS = { mean: 72, std: 72 } as const;
-
-const FREQ_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, 1fr) ${FREQ_COL_WIDTHS.mean}px ${FREQ_COL_WIDTHS.diff}px ${FREQ_COL_WIDTHS.pct}px`;
-const BANDIT_TABLE_COLUMNS = `minmax(${MIN_NAME_WIDTH_PX}px, 1fr) ${BANDIT_COL_WIDTHS.mean}px ${BANDIT_COL_WIDTHS.std}px`;
-const FREQ_TABLE_MIN_WIDTH_PX = MIN_NAME_WIDTH_PX + FREQ_COL_WIDTHS.mean + FREQ_COL_WIDTHS.diff + FREQ_COL_WIDTHS.pct;
-const BANDIT_TABLE_MIN_WIDTH_PX = MIN_NAME_WIDTH_PX + BANDIT_COL_WIDTHS.mean + BANDIT_COL_WIDTHS.std;
 
 // Shared geometry between the HTML stats table and the Recharts ScatterChart so rows align 1:1 with band centers.
 const ROW_HEIGHT = 64;
@@ -100,136 +70,9 @@ const X_AXIS_HEIGHT = 30;
 // Leaves room for Recharts' 6px tick mark plus a small gap between the table and the Y-axis line.
 const Y_AXIS_WIDTH_PX = 10;
 
-const HEADER_BORDER_STYLE = { borderBottom: '2px solid var(--gray-10)' } as const;
-const ROW_BORDER_STYLE = { borderTop: '1px solid var(--gray-a6)' } as const;
-const ARM_CELL_STYLE = { borderRight: '1px solid var(--gray-a6)' } as const;
-const ARM_CELL_WITH_ROW_BORDER_STYLE = { ...ARM_CELL_STYLE, ...ROW_BORDER_STYLE } as const;
-
 function banditForestXAxis(values: number[], minHint?: number, maxHint?: number) {
   const [minX, maxX] = computeAxisBounds(values, minHint, maxHint);
   return { minX, maxX, ticks: evenAxisTicks(minX, maxX) };
-}
-
-interface FreqStatsTableProps {
-  /** Arm rows in top-to-bottom display order. */
-  effectSizes: EffectSizeData[];
-}
-
-function FreqStatsTable({ effectSizes }: FreqStatsTableProps) {
-  return (
-    <Grid
-      flexShrink="0"
-      minWidth={`${FREQ_TABLE_MIN_WIDTH_PX}px`}
-      maxWidth="50%"
-      columns={FREQ_TABLE_COLUMNS}
-      rows={`${HEADER_HEIGHT}px repeat(${effectSizes.length}, ${ROW_HEIGHT}px)`}
-    >
-      <Flex align="center" pr="2" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Arm
-        </Text>
-      </Flex>
-      <Flex align="center" pl="2" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Mean
-        </Text>
-      </Flex>
-      <Flex align="center" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Diff
-        </Text>
-      </Flex>
-      <Flex align="center" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Diff %
-        </Text>
-      </Flex>
-
-      {effectSizes.map((arm, index) => {
-        const isSignificantVariant = !arm.isBaseline && arm.significant;
-        const significanceStyle = isSignificantVariant
-          ? { color: arm.absDifference > 0 ? COLORS.POSITIVE_CI : COLORS.NEGATIVE_CI }
-          : undefined;
-        const rowBorderStyle = index > 0 ? ROW_BORDER_STYLE : undefined;
-        const armCellStyle = index > 0 ? ARM_CELL_WITH_ROW_BORDER_STYLE : ARM_CELL_STYLE;
-
-        return (
-          <Fragment key={arm.armId}>
-            <Flex align="center" minWidth="0" pr="2" style={armCellStyle}>
-              <Text size="3" title={arm.armName} truncate>
-                {arm.armName}
-              </Text>
-            </Flex>
-            <Flex align="center" pl="2" style={rowBorderStyle}>
-              <Text size="3">{formatValue(arm.absEffect)}</Text>
-            </Flex>
-            <Flex align="center" style={rowBorderStyle}>
-              <Text size="3">{arm.isBaseline ? '--' : formatValue(arm.absDifference)}</Text>
-            </Flex>
-            <Flex align="center" style={rowBorderStyle}>
-              <Text size="3" weight={isSignificantVariant ? 'bold' : undefined} style={significanceStyle}>
-                {arm.isBaseline ? '--' : formatPct(arm.relEffectPct)}
-              </Text>
-            </Flex>
-          </Fragment>
-        );
-      })}
-    </Grid>
-  );
-}
-
-interface BanditStatsTableProps {
-  /** Arm rows in top-to-bottom display order. */
-  banditEffects: BanditEffectData[];
-}
-
-function BanditStatsTable({ banditEffects }: BanditStatsTableProps) {
-  return (
-    <Grid
-      flexShrink="0"
-      minWidth={`${BANDIT_TABLE_MIN_WIDTH_PX}px`}
-      maxWidth="50%"
-      columns={BANDIT_TABLE_COLUMNS}
-      rows={`${HEADER_HEIGHT}px repeat(${banditEffects.length}, ${ROW_HEIGHT}px)`}
-    >
-      <Flex align="center" pr="2" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Arm
-        </Text>
-      </Flex>
-      <Flex align="center" pl="2" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          Mean
-        </Text>
-      </Flex>
-      <Flex align="center" style={HEADER_BORDER_STYLE}>
-        <Text size="2" weight="bold">
-          StdDev
-        </Text>
-      </Flex>
-
-      {banditEffects.map((arm, index) => {
-        const rowBorderStyle = index > 0 ? ROW_BORDER_STYLE : undefined;
-        const armCellStyle = index > 0 ? ARM_CELL_WITH_ROW_BORDER_STYLE : ARM_CELL_STYLE;
-
-        return (
-          <Fragment key={arm.armId}>
-            <Flex align="center" minWidth="0" pr="2" style={armCellStyle}>
-              <Text size="3" title={arm.armName} truncate>
-                {arm.armName}
-              </Text>
-            </Flex>
-            <Flex align="center" pl="2" style={rowBorderStyle}>
-              <Text size="3">{formatValue(arm.postPredMean)}</Text>
-            </Flex>
-            <Flex align="center" style={rowBorderStyle}>
-              <Text size="3">{formatValue(arm.postPredStd)}</Text>
-            </Flex>
-          </Fragment>
-        );
-      })}
-    </Grid>
-  );
 }
 
 // Custom tooltip content is normally passed TooltipContentProps. We also want to pass in our custom
@@ -237,7 +80,7 @@ function BanditStatsTable({ banditEffects }: BanditStatsTableProps) {
 // be associated with the scatterchart data's activeIndex.
 type TooltipState = {
   active: boolean;
-  payload: EffectSizeData | BanditEffectData | null;
+  payload: FreqEffectData | BanditEffectData | null;
 };
 type ExtraTooltipProps = {
   state: TooltipState;
@@ -252,7 +95,7 @@ function CustomTooltip({ active, payload, state, onMouseLeave }: CustomTooltipPr
   if (!state && (!active || !payload || !payload.length)) return null;
 
   // Use the payload from our state if it exists, otherwise the default props payload.
-  const data = (state?.payload ?? payload?.[0]?.payload) as EffectSizeData | BanditEffectData | undefined;
+  const data = (state?.payload ?? payload?.[0]?.payload) as FreqEffectData | BanditEffectData | undefined;
   if (!data) return null;
 
   switch (data.kind) {
@@ -312,11 +155,11 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
   // Our custom state gives us more control over the data to use in the tooltip vs the default props.
   const [tooltipState, setTooltipState] = useState<TooltipState>({ active: false, payload: null });
 
-  const handleShowTooltip = (payload: EffectSizeData | BanditEffectData | null) => {
+  const handleShowTooltip = (payload: FreqEffectData | BanditEffectData | null) => {
     setTooltipState({ active: true, payload });
   };
   const handleScatterMouseEnter = (point: ScatterPointItem) => {
-    const payload = point.payload as EffectSizeData | BanditEffectData | undefined;
+    const payload = point.payload as FreqEffectData | BanditEffectData | undefined;
     handleShowTooltip(payload ?? null);
   };
   const handleHideTooltip = () => setTooltipState({ active: false, payload: null });
@@ -393,7 +236,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
             Difference from {baselineArm.armName}
           </Heading>
           <Flex align="start">
-            <FreqStatsTable effectSizes={armEffects} />
+            <FreqStatsTable effectSizes={armEffects} headerHeight={HEADER_HEIGHT} rowHeight={ROW_HEIGHT} />
             <Box flexGrow="1" minWidth="0" height={`${chartHeightPx}px`}>
               <ResponsiveContainer width="100%" height="100%">
                 <ScatterChart
@@ -433,7 +276,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                     tick={false}
                     tickLine={false}
                     style={COMMON_AXIS_STYLE}
-                    dataKey={(dataPoint: EffectSizeData) => dataPoint.armId}
+                    dataKey={(dataPoint: FreqEffectData) => dataPoint.armId}
                   />
 
                   {/* Control arm mean - vertical marker below points and CIs */}
@@ -480,7 +323,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
                       // Always return an element even if empty.
                       if (!props.payload) return <g />;
                       const { significant, isBaseline, absDifference, isMissingAllValues } =
-                        props.payload as EffectSizeData;
+                        props.payload as FreqEffectData;
                       // No point when there's no difference to plot, e.g. when the control arm has no values.
                       if (isMissingAllValues || !Number.isFinite(absDifference)) return <g />;
 
@@ -526,7 +369,7 @@ export function ForestPlot({ armEffects, minX: minXProp, maxX: maxXProp }: Fores
           Estimated Average Outcomes Given Observations So Far
         </Heading>
         <Flex align="start">
-          <BanditStatsTable banditEffects={armEffects} />
+          <BanditStatsTable banditEffects={armEffects} headerHeight={HEADER_HEIGHT} rowHeight={ROW_HEIGHT} />
           <Box flexGrow="1" minWidth="0" height={`${chartHeightPx}px`}>
             <ResponsiveContainer width="100%" height="100%">
               <ScatterChart

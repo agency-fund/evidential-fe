@@ -10,7 +10,7 @@ import {
   ArmDataPoint,
   ArmMetadata,
   BanditEffectData,
-  EffectSizeData,
+  FreqEffectData,
   Significance,
   TimeSeriesDataPoint,
 } from './forest-plot-models';
@@ -117,12 +117,12 @@ export function orderBySpecArmIds<T extends Pick<ArmMetadata, 'armId'>>(
 export const precomputeFreqEffectsByMetric = (
   analysisData: ExperimentAnalysisResponse,
   alpha: number = 0.05,
-): Map<string, EffectSizeData[]> | undefined => {
+): Map<string, FreqEffectData[]> | undefined => {
   if (!isFrequentistAnalysis(analysisData)) return undefined;
 
-  const effectSizesByMetric = new Map<string, EffectSizeData[]>();
+  const effectSizesByMetric = new Map<string, FreqEffectData[]>();
   for (const metricAnalysis of analysisData.metric_analyses) {
-    const effectSizes = _generateFreqEffectSizeData(metricAnalysis, alpha);
+    const effectSizes = _generateFreqEffectData(metricAnalysis, alpha);
     effectSizesByMetric.set(metricAnalysis.metric_name, effectSizes);
   }
   return effectSizesByMetric;
@@ -201,7 +201,7 @@ export const computeBoundsForMetric = (
  * @param alpha - The significance threshold (e.g., 0.05 for 95% confidence)
  * @returns Array of effect size data for each arm
  */
-const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): EffectSizeData[] => {
+const _generateFreqEffectData = (analysis: MetricAnalysis, alpha: number): FreqEffectData[] => {
   // Extract data for visualization
   const controlArmIndex = analysis.arm_analyses.findIndex((a) => a.is_baseline);
   const controlArmAnalysis = analysis.arm_analyses[controlArmIndex];
@@ -210,7 +210,7 @@ const _generateFreqEffectSizeData = (analysis: MetricAnalysis, alpha: number): E
   const controlEstimate = isControlMissing ? NaN : (controlArmAnalysis.estimate ?? NaN); // regression intercept
 
   // Our data structure for visualization
-  const effectSizes: EffectSizeData[] = analysis.arm_analyses.map((armAnalysis, index) => {
+  const effectSizes: FreqEffectData[] = analysis.arm_analyses.map((armAnalysis, index) => {
     const isBaseline = armAnalysis.is_baseline;
     const armId = armAnalysis.arm_id || 'MISSING_ARM_ID'; // should be impossible
     const armName = armAnalysis.arm_name || `Arm ${index}`;
@@ -632,9 +632,31 @@ export const transformAnalysisForForestTimeseriesPlot = (
   };
 };
 
+export const formatValue = (value: number): string => {
+  if (!Number.isFinite(value)) return '--';
+  // Show <= 2 decimal places only for values < 100
+  const formatted =
+    Math.abs(value) >= 100 || value === 0
+      ? value.toFixed()
+      : Math.abs(value) >= 1
+        ? value.toFixed(1)
+        : value.toFixed(2);
+  // Drop the sign of tiny negative values that round to zero, e.g. "-0.00" from floating-point noise.
+  return formatted.replace(/^-(?=[0.]+$)/, '');
+};
+
+export const formatPct = (value: number): string => {
+  if (!isFinite(value)) return '--';
+  // Cap large percentages so they fit in the table column; the tooltip shows the exact value.
+  // The cap starts at 999.5 because formatValue rounds 999.5 up to "1000".
+  if (value >= 999.5) return '>999%';
+  if (value <= -999.5) return '<-999%';
+  return `${formatValue(value)}%`;
+};
+
 // Re-export the interfaces and types for backward compatibility
 export type {
-  EffectSizeData,
+  FreqEffectData,
   BanditEffectData,
   AnalysisState,
   ArmDataPoint,
