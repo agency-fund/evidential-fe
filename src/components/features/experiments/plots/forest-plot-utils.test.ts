@@ -3,6 +3,8 @@ import {
   FOREST_X_TICK_COUNT,
   computeFrequentistForestXAxis,
   evenAxisTicks,
+  formatPct,
+  formatValue,
   orderBySpecArmIds,
 } from './forest-plot-utils';
 
@@ -86,5 +88,58 @@ describe('orderBySpecArmIds', () => {
   it('preserves original order when the spec list is empty', () => {
     const items = [{ armId: 'b' }, { armId: 'a' }];
     expect(orderBySpecArmIds(items, [])).toEqual(items);
+  });
+});
+
+describe('formatValue', () => {
+  it('returns "--" for non-finite values', () => {
+    expect(formatValue(NaN)).toBe('--');
+    expect(formatValue(Infinity)).toBe('--');
+    expect(formatValue(-Infinity)).toBe('--');
+  });
+
+  it('formats precision based on magnitude', () => {
+    expect(formatValue(0)).toBe('0');
+    expect(formatValue(0.126)).toBe('0.13');
+    expect(formatValue(-0.5)).toBe('-0.50');
+    expect(formatValue(1)).toBe('1.0');
+    expect(formatValue(12.34)).toBe('12.3');
+    expect(formatValue(-99.9)).toBe('-99.9');
+    expect(formatValue(100)).toBe('100');
+    expect(formatValue(123.6)).toBe('124');
+    expect(formatValue(-250.4)).toBe('-250');
+  });
+
+  it('drops the negative sign for values that round to zero', () => {
+    expect(formatValue(-0)).toBe('0');
+    expect(formatValue(-0.001)).toBe('0.00');
+    expect(formatValue(-0.004)).toBe('0.00');
+    expect(formatValue(-0.01)).toBe('-0.01');
+  });
+});
+
+describe('formatPct', () => {
+  it('returns "--" for non-finite values', () => {
+    expect(formatPct(NaN)).toBe('--');
+    expect(formatPct(Infinity)).toBe('--');
+    expect(formatPct(-Infinity)).toBe('--');
+  });
+
+  it('formats percentages using formatValue precision and -0.00 handling', () => {
+    expect(formatPct(0)).toBe('0%');
+    expect(formatPct(-0)).toBe('0%');
+    expect(formatPct(-0.001)).toBe('0.00%');
+    expect(formatPct(0.25)).toBe('0.25%');
+    expect(formatPct(12.34)).toBe('12.3%');
+    expect(formatPct(-150.2)).toBe('-150%');
+  });
+
+  it('caps large percentages starting at +/-999.5', () => {
+    expect(formatPct(999.4)).toBe('999%');
+    expect(formatPct(999.5)).toBe('>999%');
+    expect(formatPct(1234)).toBe('>999%');
+    expect(formatPct(-999.4)).toBe('-999%');
+    expect(formatPct(-999.5)).toBe('<-999%');
+    expect(formatPct(-1234)).toBe('<-999%');
   });
 });
