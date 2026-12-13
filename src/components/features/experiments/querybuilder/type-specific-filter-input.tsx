@@ -1,7 +1,7 @@
 'use client';
 
 import { Text } from '@radix-ui/themes';
-import { DataType, Filter } from '@/api/methods.schemas';
+import { DataType, FieldSummary, Filter } from '@/api/methods.schemas';
 import { BooleanFilter } from '@/components/features/experiments/querybuilder/boolean-filter-input';
 import { StringFilter } from '@/components/features/experiments/querybuilder/string-filter-input';
 import { NumericFilter } from '@/components/features/experiments/querybuilder/numeric-filter-input';
@@ -13,16 +13,24 @@ export interface TypeSpecificFilterProps {
   dataType: DataType;
   filter: Filter;
   onChange: (filter: Filter) => void;
+  summary?: FieldSummary;
 }
 
-export function TypeSpecificFilter({ dataType, filter, onChange }: TypeSpecificFilterProps) {
+export function TypeSpecificFilter({ dataType, filter, onChange, summary }: TypeSpecificFilterProps) {
   switch (dataType) {
     case 'boolean':
       return <BooleanFilter filter={filter as TypedFilter<boolean>} onChange={onChange} />;
 
     case 'character varying':
     case 'uuid':
-      return <StringFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <StringFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          summary={summary}
+        />
+      );
 
     case 'bigint':
       return <BigIntFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;

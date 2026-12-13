@@ -745,6 +745,21 @@ export interface EventSummary {
 	status_icon?: EventSummaryStatusIcon;
 }
 
+export type ExemplarsSummaryKind =
+	(typeof ExemplarsSummaryKind)[keyof typeof ExemplarsSummaryKind];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ExemplarsSummaryKind = {
+	exemplars: "exemplars",
+} as const;
+
+export interface ExemplarsSummary {
+	kind: ExemplarsSummaryKind;
+	values: FieldValueCount[];
+	truncated: boolean;
+	approx_distinct: number;
+}
+
 export type ExperimentAnalysisResponse =
 	| FreqExperimentAnalysisResponse
 	| BanditExperimentAnalysisResponse;
@@ -784,6 +799,23 @@ export const ExperimentState = {
 	abandoned: "abandoned",
 	committed: "committed",
 } as const;
+
+export type ExtentSummaryKind =
+	(typeof ExtentSummaryKind)[keyof typeof ExtentSummaryKind];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ExtentSummaryKind = {
+	extent: "extent",
+} as const;
+
+export interface ExtentSummary {
+	kind: ExtentSummaryKind;
+	min: ExtentValue;
+	max: ExtentValue;
+	null_count: number;
+}
+
+export type ExtentValue = number | number | string | null;
 
 export type FeedbackSummaryResolvedAt = string | null;
 
@@ -847,6 +879,13 @@ export interface FieldMetadata {
 	data_type: DataType;
 	/** @maxLength 2000 */
 	description: string;
+}
+
+export type FieldSummary = ExemplarsSummary | ExtentSummary | NoSummary;
+
+export interface FieldValueCount {
+	value: string;
+	count: number;
 }
 
 export interface Filter {
@@ -1071,6 +1110,17 @@ export interface InspectDatasourceTableResponse {
 	detected_unique_id_fields: string[];
 	fields: FieldMetadata[];
 	display_name?: InspectDatasourceTableResponseDisplayName;
+}
+
+export interface InspectFieldResponse {
+	/**
+	 * @minLength 1
+	 * @maxLength 300
+	 */
+	field_name: string;
+	data_type: DataType;
+	computed_at: string;
+	summary: FieldSummary;
 }
 
 export interface Journey {
@@ -1317,6 +1367,29 @@ export type MetricType = (typeof MetricType)[keyof typeof MetricType];
 export const MetricType = {
 	binary: "binary",
 	numeric: "numeric",
+} as const;
+
+export type NoSummaryKind = (typeof NoSummaryKind)[keyof typeof NoSummaryKind];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const NoSummaryKind = {
+	none: "none",
+} as const;
+
+export interface NoSummary {
+	kind: NoSummaryKind;
+	reason: NoSummaryReason;
+}
+
+export type NoSummaryReason =
+	(typeof NoSummaryReason)[keyof typeof NoSummaryReason];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const NoSummaryReason = {
+	high_cardinality: "high_cardinality",
+	unsupported_type: "unsupported_type",
+	timeout: "timeout",
+	empty: "empty",
 } as const;
 
 export interface OidcClientConfigResponse {
@@ -2046,6 +2119,10 @@ export type InspectDatasourceParams = {
 };
 
 export type InspectTableInDatasourceParams = {
+	refresh?: boolean;
+};
+
+export type InspectFieldInDatasourceParams = {
 	refresh?: boolean;
 };
 

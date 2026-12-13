@@ -6,7 +6,12 @@ import { Card, Flex, Heading } from '@radix-ui/themes';
 import { MetricBuilder, MetricBuilderAction } from '@/components/features/experiments/metric-builder';
 import { FilterBuilder } from '@/components/features/experiments/querybuilder/filter-builder';
 import { StrataBuilder } from '@/components/features/experiments/strata-builder';
-import { useCreateExperiment, useInspectTableInDatasource } from '@/api/admin';
+import {
+  getInspectFieldInDatasourceKey,
+  inspectFieldInDatasource,
+  useCreateExperiment,
+  useInspectTableInDatasource,
+} from '@/api/admin';
 import { CreateExperimentRequest, CreateExperimentResponse, FieldMetadata, Filter } from '@/api/methods.schemas';
 import { PowerCheckSection, PowerCheckSectionAction } from './power-check-section';
 import { ClusterStatisticsSectionAction } from './cluster-statistics-section';
@@ -21,6 +26,9 @@ import { getAssignableN, getPowerAnalysis } from '@/services/experiment-utils';
 import { createExperimentBody } from '@/api/admin.zod';
 import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
+import { FieldSummaryContext, FieldSummarySource } from '@/components/features/experiments/querybuilder/field-summary';
+import { useFeatureFlag } from '@/services/feature-flags/use-feature-flag';
+import { FLAGS } from '@/services/feature-flags/feature-flags';
 
 export type ExperimentFreqStackScreenMessage =
   | MetricBuilderAction
@@ -141,6 +149,7 @@ export const ExperimentFreqStackScreen = ({
   navigateNext,
 }: ScreenProps<ExperimentFormData, ExperimentFreqStackScreenMessage, ExperimentScreenId>) => {
   const [validationError, setValidationError] = useState<string | null>(null);
+  const filterSuggestionsEnabled = useFeatureFlag(FLAGS.FILTER_SUGGESTIONS);
   const { data: tableData } = useInspectTableInDatasource(data.datasourceId ?? '', data.tableName ?? '', {
     refresh: false,
   });
@@ -157,6 +166,14 @@ export const ExperimentFreqStackScreen = ({
   });
 
   const allTableFields = tableData?.fields ?? [];
+  const { datasourceId, tableName } = data;
+  const fieldSummarySource: FieldSummarySource | null =
+    filterSuggestionsEnabled && datasourceId && tableName
+      ? {
+          getKey: (fieldName) => getInspectFieldInDatasourceKey(datasourceId, tableName, fieldName),
+          fetchSummary: (fieldName) => inspectFieldInDatasource(datasourceId, tableName, fieldName),
+        }
+      : null;
 
   // Filter numeric and boolean fields for metrics
   const metricFields = allTableFields.filter((f) =>
@@ -221,11 +238,13 @@ export const ExperimentFreqStackScreen = ({
           Filters
         </Heading>
         <Card>
-          <FilterBuilder
-            availableFields={allTableFields}
-            initialFilters={data.filters ?? []}
-            onChange={(filters) => dispatch({ type: 'set-filters', filters })}
-          />
+          <FieldSummaryContext.Provider value={fieldSummarySource}>
+            <FilterBuilder
+              availableFields={allTableFields}
+              initialFilters={data.filters ?? []}
+              onChange={(filters) => dispatch({ type: 'set-filters', filters })}
+            />
+          </FieldSummaryContext.Provider>
         </Card>
 
         {!data.clusterKey && data.experimentType !== 'freq_online' && (

@@ -53,6 +53,8 @@ import type {
 	InspectDatasourceParams,
 	InspectDatasourceResponse,
 	InspectDatasourceTableResponse,
+	InspectFieldInDatasourceParams,
+	InspectFieldResponse,
 	InspectTableInDatasourceParams,
 	ListAllFeedbackParams,
 	ListApiKeysResponse,
@@ -2966,6 +2968,113 @@ export const useInspectTableInDatasource = <
 				: null);
 	const swrFn = () =>
 		inspectTableInDatasource(datasourceId, tableName, params, requestOptions);
+
+	const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(
+		swrKey,
+		swrFn,
+		swrOptions,
+	);
+
+	return {
+		swrKey,
+		...query,
+	};
+};
+export const getInspectFieldInDatasourceUrl = (
+	datasourceId: string,
+	tableName: string,
+	fieldName: string,
+	params?: InspectFieldInDatasourceParams,
+) => {
+	const normalizedParams = new URLSearchParams();
+
+	Object.entries(params || {}).forEach(([key, value]) => {
+		if (value !== undefined) {
+			normalizedParams.append(key, value === null ? "null" : value.toString());
+		}
+	});
+
+	const stringifiedParams = normalizedParams.toString();
+
+	return stringifiedParams.length > 0
+		? `/v1/m/datasources/${datasourceId}/inspect/${tableName}/fields/${fieldName}?${stringifiedParams}`
+		: `/v1/m/datasources/${datasourceId}/inspect/${tableName}/fields/${fieldName}`;
+};
+
+export const inspectFieldInDatasource = async (
+	datasourceId: string,
+	tableName: string,
+	fieldName: string,
+	params?: InspectFieldInDatasourceParams,
+	options?: RequestInit,
+): Promise<InspectFieldResponse> => {
+	return orvalFetch<InspectFieldResponse>(
+		getInspectFieldInDatasourceUrl(datasourceId, tableName, fieldName, params),
+		{
+			...options,
+			method: "GET",
+		},
+	);
+};
+
+export const getInspectFieldInDatasourceKey = (
+	datasourceId: string,
+	tableName: string,
+	fieldName: string,
+	params?: InspectFieldInDatasourceParams,
+) =>
+	[
+		`/v1/m/datasources/${datasourceId}/inspect/${tableName}/fields/${fieldName}`,
+		...(params ? [params] : []),
+	] as const;
+
+export type InspectFieldInDatasourceQueryResult = NonNullable<
+	Awaited<ReturnType<typeof inspectFieldInDatasource>>
+>;
+export type InspectFieldInDatasourceQueryError = ErrorType<
+	HTTPExceptionError | XHTTPValidationError | DwhErrorResponse
+>;
+
+export const useInspectFieldInDatasource = <
+	TError = ErrorType<
+		HTTPExceptionError | XHTTPValidationError | DwhErrorResponse
+	>,
+>(
+	datasourceId: string,
+	tableName: string,
+	fieldName: string,
+	params?: InspectFieldInDatasourceParams,
+	options?: {
+		swr?: SWRConfiguration<
+			Awaited<ReturnType<typeof inspectFieldInDatasource>>,
+			TError
+		> & { swrKey?: Key; enabled?: boolean };
+		request?: SecondParameter<typeof orvalFetch>;
+	},
+) => {
+	const { swr: swrOptions, request: requestOptions } = options ?? {};
+
+	const isEnabled =
+		swrOptions?.enabled !== false && !!(datasourceId && tableName && fieldName);
+	const swrKey =
+		swrOptions?.swrKey ??
+		(() =>
+			isEnabled
+				? getInspectFieldInDatasourceKey(
+						datasourceId,
+						tableName,
+						fieldName,
+						params,
+					)
+				: null);
+	const swrFn = () =>
+		inspectFieldInDatasource(
+			datasourceId,
+			tableName,
+			fieldName,
+			params,
+			requestOptions,
+		);
 
 	const query = useSwr<Awaited<ReturnType<typeof swrFn>>, TError>(
 		swrKey,

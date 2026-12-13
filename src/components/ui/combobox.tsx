@@ -89,8 +89,12 @@ export interface ComboboxProps<TOption = string, TKey extends React.Key = string
   /** Whether to focus on the search box. */
   autoFocus?: boolean;
   placeholder?: string;
-  noMatchText?: string;
-  /** Component to display to the left side of the search box. Defaults to a magnifying glass icon. */
+  /** Text shown when no options match. Pass `null` to hide the dropdown instead. */
+  noMatchText?: string | null;
+  /**
+   * Component to display to the left side of the search box. Defaults to a magnifying glass icon. Pass `false` to
+   * omit it.
+   */
   leftSlot?: React.ReactNode;
   /** Component to display to the right side of the search box. */
   rightSlot?: React.ReactNode;
@@ -198,6 +202,7 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
   };
 
   const defaultLeftSlot = leftSlot ?? <MagnifyingGlassIcon height="16" width="16" />;
+  const showDropdown = isPopoverOpen && !disabled && (filteredOptions.length > 0 || noMatchText !== null);
 
   const renderDropdownRow =
     dropdownRow ??
@@ -229,13 +234,13 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
             onFocus={() => !disabled && setIsPopoverOpen(true)}
             onPointerDown={() => !disabled && setIsPopoverOpen(true)}
           >
-            <TextField.Slot>{defaultLeftSlot}</TextField.Slot>
+            {defaultLeftSlot ? <TextField.Slot>{defaultLeftSlot}</TextField.Slot> : null}
             {rightSlot && <TextField.Slot>{rightSlot}</TextField.Slot>}
           </TextField.Root>
         </Box>
       </Popover.Trigger>
 
-      {isPopoverOpen && !disabled && (
+      {showDropdown && (
         <Popover.Content
           side="bottom"
           align="start"
