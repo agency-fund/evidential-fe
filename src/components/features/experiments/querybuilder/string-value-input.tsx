@@ -34,13 +34,21 @@ export interface StringValueInputProps {
   summary?: FieldSummary;
   /** Values chosen in the filter's other inputs, hidden from the suggestions. */
   otherValues: ReadonlyArray<string>;
+  /** Accessible name for the input, which has no visible label. */
+  'aria-label': string;
 }
 
 /**
  * A free-text input for a string filter value that suggests values found in the data. Suggestions never restrict
  * input: any typed value is accepted.
  */
-export function StringValueInput({ value, onChange, summary, otherValues }: StringValueInputProps) {
+export function StringValueInput({
+  value,
+  onChange,
+  summary,
+  otherValues,
+  'aria-label': ariaLabel,
+}: StringValueInputProps) {
   const suggestions = getSuggestedValues(summary, otherValues);
 
   return (
@@ -54,6 +62,7 @@ export function StringValueInput({ value, onChange, summary, otherValues }: Stri
       noMatchText={null}
       leftSlot={false}
       minWidth="20ch"
+      aria-label={ariaLabel}
       dropdownRow={({ option }) => <SuggestionRow option={option} />}
     />
   );
