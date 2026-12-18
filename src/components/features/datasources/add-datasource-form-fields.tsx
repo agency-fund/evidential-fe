@@ -1,5 +1,5 @@
 'use client';
-import { Button, Flex, RadioGroup, Text, TextField } from '@radix-ui/themes';
+import { Button, Flex, RadioGroup, Select, Text, TextField } from '@radix-ui/themes';
 import { EyeClosedIcon, EyeOpenIcon, InfoCircledIcon } from '@radix-ui/react-icons';
 import {
   ApiOnlyDsn,
@@ -300,15 +300,18 @@ export function AddDatasourceFormFields({
               <Text as="div" size="2" mb="1" weight="bold">
                 SSL Mode
               </Text>
-              <select
+              <Select.Root
                 value={data.sslmode}
-                onChange={(e) => dispatch({ type: 'set-sslmode', value: e.target.value as PostgresDsnSslmode })}
+                onValueChange={(value) => dispatch({ type: 'set-sslmode', value: value as PostgresDsnSslmode })}
               >
-                <option value="disable">disable</option>
-                <option value="require">require</option>
-                <option value="verify-ca">verify-ca</option>
-                <option value="verify-full">verify-full</option>
-              </select>
+                <Select.Trigger />
+                <Select.Content>
+                  <Select.Item value="disable">disable</Select.Item>
+                  <Select.Item value="require">require</Select.Item>
+                  <Select.Item value="verify-ca">verify-ca</Select.Item>
+                  <Select.Item value="verify-full">verify-full</Select.Item>
+                </Select.Content>
+              </Select.Root>
             </label>
           )}
           <label>

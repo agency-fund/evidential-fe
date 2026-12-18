@@ -1,5 +1,5 @@
 'use client';
-import { Button, Dialog, Flex, IconButton, Text, TextField } from '@radix-ui/themes';
+import { Button, Dialog, Flex, IconButton, Select, Text, TextField } from '@radix-ui/themes';
 import { ServiceAccountJsonField } from '@/components/features/datasources/service-account-json-field';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { EyeClosedIcon, EyeOpenIcon, GearIcon, InfoCircledIcon, Pencil2Icon } from '@radix-ui/react-icons';
@@ -374,17 +374,20 @@ export const EditDatasourceDialog = ({
                     <Text as="div" size="2" mb="1" weight="bold">
                       SSL Mode
                     </Text>
-                    <select
+                    <Select.Root
                       value={formData.sslmode}
-                      onChange={(e) =>
-                        setFormData((prev) => ({ ...prev, sslmode: e.target.value as PostgresSslModes }))
+                      onValueChange={(value) =>
+                        setFormData((prev) => ({ ...prev, sslmode: value as PostgresSslModes }))
                       }
                     >
-                      <option value="disable">disable</option>
-                      <option value="require">require</option>
-                      <option value="verify-ca">verify-ca</option>
-                      <option value="verify-full">verify-full</option>
-                    </select>
+                      <Select.Trigger />
+                      <Select.Content>
+                        <Select.Item value="disable">disable</Select.Item>
+                        <Select.Item value="require">require</Select.Item>
+                        <Select.Item value="verify-ca">verify-ca</Select.Item>
+                        <Select.Item value="verify-full">verify-full</Select.Item>
+                      </Select.Content>
+                    </Select.Root>
                   </label>
                 )}
                 <label>
