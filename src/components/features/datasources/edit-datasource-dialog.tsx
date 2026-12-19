@@ -1,5 +1,5 @@
 'use client';
-import { Button, Dialog, Flex, IconButton, Text, TextField } from '@radix-ui/themes';
+import { Button, Dialog, Flex, IconButton, Select, Text, TextField } from '@radix-ui/themes';
 import { ServiceAccountJsonField } from '@/components/features/datasources/service-account-json-field';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { EyeClosedIcon, EyeOpenIcon, GearIcon, InfoCircledIcon, Pencil2Icon } from '@radix-ui/react-icons';
@@ -22,6 +22,7 @@ import {
 import { PostgresSslModes } from '@/services/typehelper';
 import { XNGIN_API_DOCS_LINK } from '@/services/constants';
 import { ApiError } from '@/services/orval-fetch';
+import { parsePort, passwordMustBeReentered } from '@/services/datasource-credentials';
 
 interface FormFields {
   name: string;
@@ -155,6 +156,11 @@ export const EditDatasourceDialog = ({
   const isDNSError =
     (dsn.type === 'postgres' || dsn.type === 'redshift') && error instanceof ApiError && error.response.status === 400;
 
+  const mustReenterPassword =
+    (dsn.type === 'postgres' || dsn.type === 'redshift') &&
+    formData.password.type === 'hidden' &&
+    passwordMustBeReentered(dsn, formData);
+
   const handleClose = () => {
     setShowPassword(false);
     reset();
@@ -193,7 +199,7 @@ export const EditDatasourceDialog = ({
       updateData.dsn = {
         type: 'redshift',
         host: formData.host,
-        port: parseInt(formData.port),
+        port: parsePort(formData.port),
         dbname: formData.dbname,
         user: formData.user,
         password: formData.password,
@@ -203,7 +209,7 @@ export const EditDatasourceDialog = ({
       updateData.dsn = {
         type: 'postgres',
         host: formData.host,
-        port: parseInt(formData.port),
+        port: parsePort(formData.port),
         dbname: formData.dbname,
         user: formData.user,
         password: formData.password,
@@ -355,8 +361,14 @@ export const EditDatasourceDialog = ({
                       onChange={(e) =>
                         setFormData((prev) => ({ ...prev, password: { type: 'revealed', value: e.target.value } }))
                       }
-                      placeholder={formData.password.type === 'hidden' ? '(hidden)' : undefined}
-                      required={formData.password.type !== 'hidden'}
+                      placeholder={
+                        mustReenterPassword
+                          ? 'Enter the password again'
+                          : formData.password.type === 'hidden'
+                            ? '(hidden)'
+                            : undefined
+                      }
+                      required={formData.password.type !== 'hidden' || mustReenterPassword}
                       value={formData.password.type === 'revealed' ? formData.password.value : ''}
                     />
                     <Button
@@ -368,23 +380,31 @@ export const EditDatasourceDialog = ({
                       {showPassword ? <EyeOpenIcon /> : <EyeClosedIcon />}
                     </Button>
                   </Flex>
+                  {mustReenterPassword && (
+                    <Text as="p" size="1" color="gray" mt="1">
+                      Tip: You&apos;ve modified a setting that requires the password to be provided again.
+                    </Text>
+                  )}
                 </label>
                 {!isRedshift && (
                   <label>
                     <Text as="div" size="2" mb="1" weight="bold">
                       SSL Mode
                     </Text>
-                    <select
+                    <Select.Root
                       value={formData.sslmode}
-                      onChange={(e) =>
-                        setFormData((prev) => ({ ...prev, sslmode: e.target.value as PostgresSslModes }))
+                      onValueChange={(value) =>
+                        setFormData((prev) => ({ ...prev, sslmode: value as PostgresSslModes }))
                       }
                     >
-                      <option value="disable">disable</option>
-                      <option value="require">require</option>
-                      <option value="verify-ca">verify-ca</option>
-                      <option value="verify-full">verify-full</option>
-                    </select>
+                      <Select.Trigger />
+                      <Select.Content>
+                        <Select.Item value="disable">disable</Select.Item>
+                        <Select.Item value="require">require</Select.Item>
+                        <Select.Item value="verify-ca">verify-ca</Select.Item>
+                        <Select.Item value="verify-full">verify-full</Select.Item>
+                      </Select.Content>
+                    </Select.Root>
                   </label>
                 )}
                 <label>
