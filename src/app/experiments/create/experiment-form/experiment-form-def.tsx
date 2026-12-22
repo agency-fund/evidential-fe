@@ -53,6 +53,7 @@ import {
   isFreqExperimentType,
   isMabExperimentType,
   isPowerAnalysisForOtherOneTimeMode,
+  equalArmWeights,
 } from '@/services/experiment-utils';
 
 // Helper to create screens with proper type inference
@@ -476,19 +477,19 @@ export const ExperimentForm: WizardForm<ExperimentFormData, ExperimentScreenId, 
               ? { arm_name: '', arm_description: '', alpha_prior: undefined, beta_prior: undefined, arm_weight: 0 }
               : { arm_name: '', arm_description: '', mean_prior: undefined, stddev_prior: undefined, arm_weight: 0 };
           const newArms = [...arms, newArm];
-          const equalWeight = parseFloat((100 / newArms.length).toFixed(1));
+          const weights = equalArmWeights(newArms.length);
           return {
             ...data,
-            bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) },
+            bandit: { ...data.bandit, arms: newArms.map((a, i) => ({ ...a, arm_weight: weights[i] })) },
             createExperimentError: undefined,
           };
         }
         if (msg.type === 'remove-arm') {
           const newArms = arms.filter((_, i) => i !== msg.index);
-          const equalWeight = newArms.length > 0 ? parseFloat((100 / newArms.length).toFixed(1)) : 0;
+          const weights = equalArmWeights(newArms.length);
           return {
             ...data,
-            bandit: { ...data.bandit, arms: newArms.map((a) => ({ ...a, arm_weight: equalWeight })) },
+            bandit: { ...data.bandit, arms: newArms.map((a, i) => ({ ...a, arm_weight: weights[i] })) },
             createExperimentError: undefined,
           };
         }
