@@ -477,19 +477,29 @@ export const ExperimentForm: WizardForm<ExperimentFormData, ExperimentScreenId, 
               ? { arm_name: '', arm_description: '', alpha_prior: undefined, beta_prior: undefined, arm_weight: 0 }
               : { arm_name: '', arm_description: '', mean_prior: undefined, stddev_prior: undefined, arm_weight: 0 };
           const newArms = [...arms, newArm];
+          // Only reset to equal weights in weights mode
+          const inWeightsMode = arms.every((a) => a.arm_weight != null);
           const weights = equalArmWeights(newArms.length);
           return {
             ...data,
-            bandit: { ...data.bandit, arms: newArms.map((a, i) => ({ ...a, arm_weight: weights[i] })) },
+            bandit: {
+              ...data.bandit,
+              arms: newArms.map((a, i) => ({ ...a, arm_weight: inWeightsMode ? weights[i] : undefined })),
+            },
             createExperimentError: undefined,
           };
         }
         if (msg.type === 'remove-arm') {
+          // Only reset to equal weights in weights mode
+          const inWeightsMode = arms.every((a) => a.arm_weight != null);
           const newArms = arms.filter((_, i) => i !== msg.index);
           const weights = equalArmWeights(newArms.length);
           return {
             ...data,
-            bandit: { ...data.bandit, arms: newArms.map((a, i) => ({ ...a, arm_weight: weights[i] })) },
+            bandit: {
+              ...data.bandit,
+              arms: newArms.map((a, i) => ({ ...a, arm_weight: inWeightsMode ? weights[i] : undefined })),
+            },
             createExperimentError: undefined,
           };
         }
