@@ -102,7 +102,6 @@ export function StringFilter({ filter, onChange, dataType, summary }: StringFilt
 
   const renderValueInputs = () => {
     const nonNullValues = filter.value.filter((v) => v !== null);
-    const getOtherValues = (index: number) => nonNullValues.filter((_, i) => i !== index);
 
     return (
       <Flex direction="column" gap="1">
@@ -112,12 +111,8 @@ export function StringFilter({ filter, onChange, dataType, summary }: StringFilt
               value={val}
               onChange={(newValue) => handleValueChange(idx, newValue)}
               summary={summary}
-              otherValues={getOtherValues(idx)}
-              aria-label={
-                nonNullValues.length > 1
-                  ? `Value ${idx + 1} for ${filter.field_name}`
-                  : `Value for ${filter.field_name}`
-              }
+              otherValues={nonNullValues.filter((_, i) => i !== idx)}
+              aria-label={`Value ${idx + 1} for ${filter.field_name}`}
             />
             {/* Keep at least one value; NULL alone is enough. */}
             {nonNullValues.length > 1 || includesNull ? (

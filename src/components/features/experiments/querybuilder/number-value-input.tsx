@@ -10,7 +10,6 @@ export interface NumberValueInputProps {
   onBlur: () => void;
   isInvalid: boolean;
   errorText: string;
-  /** Accessible name for the input, which has no visible label. */
   'aria-label': string;
   'aria-describedby'?: string;
 }

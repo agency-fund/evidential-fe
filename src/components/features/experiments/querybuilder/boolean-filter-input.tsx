@@ -10,7 +10,6 @@ import { RemoveValueButton } from '@/components/features/experiments/querybuilde
 export interface BooleanFilterProps {
   filter: Filter & TypedFilter<boolean>;
   onChange: (filter: Filter) => void;
-  /** Id of the hint about the field's data. */
   'aria-describedby'?: string;
 }
 

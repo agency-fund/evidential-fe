@@ -1,16 +1,14 @@
 'use client';
 
 import { useId } from 'react';
-import { Box, Flex, Grid, IconButton, Text } from '@radix-ui/themes';
+import { Flex, Grid, IconButton, Text } from '@radix-ui/themes';
 import { TrashIcon } from '@radix-ui/react-icons';
 import { DataType, Filter } from '@/api/methods.schemas';
 import { TypeSpecificFilter } from '@/components/features/experiments/querybuilder/type-specific-filter-input';
 import { DataTypeBadge } from '@/components/ui/data-type-badge';
 import { Combobox } from '@/components/ui/combobox';
 import { useFieldSummary } from '@/components/features/experiments/querybuilder/field-summary';
-import { BooleanCountsHint } from '@/components/features/experiments/querybuilder/boolean-counts-hint';
-import { FieldExtentHint } from '@/components/features/experiments/querybuilder/field-extent-hint';
-import { NoSummaryHint } from '@/components/features/experiments/querybuilder/no-summary-hint';
+import { FieldSummaryHint } from '@/components/features/experiments/querybuilder/field-summary-hint';
 
 export interface FilterRowOption {
   field_name: string;
@@ -105,11 +103,7 @@ export function FilterRow({ filter, availableOptions, isNewRow, onSelect, onUpda
               summary={summary}
               aria-describedby={hintId}
             />
-            <Box id={hintId} display="contents">
-              <FieldExtentHint summary={summary} />
-              <BooleanCountsHint summary={summary} />
-              <NoSummaryHint summary={summary} />
-            </Box>
+            <FieldSummaryHint id={hintId} summary={summary} />
           </Flex>
         ) : filter.field_name === '' ? (
           <Text size="2" color="gray">

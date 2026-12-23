@@ -110,10 +110,14 @@ describe('number filter inputs', () => {
 });
 
 describe('FilterRow', () => {
-  it('says why a field has no suggestions', async () => {
+  it.each<[string, FieldSummary]>([
+    ['too many different values', { type: 'none', reason: 'high_cardinality' }],
+    ['Range in data: 1 – 9', { type: 'extent', min: 1, max: 9, null_count: 0 }],
+    ['Rows in data: 5 true, 3 false, 2 null', { type: 'boolean', true_count: 5, false_count: 3, null_count: 2 }],
+  ])('shows the hint "%s"', async (text, summary) => {
     const source = {
-      getKey: (fieldName: string) => ['summary', fieldName],
-      fetchSummary: async () => ({ summary: { type: 'none', reason: 'high_cardinality' } as const }),
+      getKey: (fieldName: string) => [text, fieldName],
+      fetchSummary: async () => ({ summary }),
     };
     await render(
       <FieldSummaryContext.Provider value={source}>
@@ -127,7 +131,7 @@ describe('FilterRow', () => {
         />
       </FieldSummaryContext.Provider>,
     );
-    await vi.waitFor(() => expect(container.textContent).toContain('too many different values'));
+    await vi.waitFor(() => expect(container.textContent).toContain(text));
   });
 });
 

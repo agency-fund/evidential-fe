@@ -19,7 +19,6 @@ export interface NumericFilterProps {
   filter: Filter & TypedFilter<number>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
-  /** Id of the hint about the field's data. */
   'aria-describedby'?: string;
 }
 
@@ -330,11 +329,7 @@ export function NumericFilter({ filter, onChange, dataType, 'aria-describedby': 
             {listValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
                 <NumberValueInput
-                  aria-label={
-                    listValues.length > 1
-                      ? `Value ${idx + 1} for ${filter.field_name}`
-                      : `Value for ${filter.field_name}`
-                  }
+                  aria-label={`Value ${idx + 1} for ${filter.field_name}`}
                   aria-describedby={ariaDescribedBy}
                   value={val}
                   isInvalid={isInvalidDraft(val)}

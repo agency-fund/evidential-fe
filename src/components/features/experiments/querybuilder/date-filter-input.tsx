@@ -19,7 +19,6 @@ export interface DateFilterProps {
   filter: Filter & TypedFilter<string>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
-  /** Id of the hint about the field's data. */
   'aria-describedby'?: string;
 }
 

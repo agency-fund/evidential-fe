@@ -34,7 +34,6 @@ export interface StringValueInputProps {
   summary?: FieldSummary;
   /** Values chosen in the filter's other inputs, hidden from the suggestions. */
   otherValues: ReadonlyArray<string>;
-  /** Accessible name for the input, which has no visible label. */
   'aria-label': string;
 }
 
