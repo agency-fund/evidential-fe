@@ -29,7 +29,7 @@ import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { FieldSummaryContext, FieldSummarySource } from '@/components/features/experiments/querybuilder/field-summary';
 import { RefreshSummariesButton } from '@/components/features/experiments/querybuilder/refresh-summaries-button';
-import { SuggestionsOffNote } from '@/components/features/experiments/querybuilder/suggestions-off-note';
+import { SuggestionsNote } from '@/components/features/experiments/querybuilder/suggestions-note';
 import {
   ReportInvalidInputContext,
   useInvalidFilterInputs,
@@ -251,7 +251,7 @@ export const ExperimentFreqStackScreen = ({
             Filters
           </Heading>
           {fieldSummarySource && <RefreshSummariesButton source={fieldSummarySource} fieldNames={filteredFieldNames} />}
-          {datasource?.enable_field_summaries === false && <SuggestionsOffNote datasourceId={datasource.id} />}
+          {datasource && <SuggestionsNote datasourceId={datasource.id} enabled={datasource.enable_field_summaries} />}
         </Flex>
         <Card>
           <FieldSummaryContext.Provider value={fieldSummarySource}>
