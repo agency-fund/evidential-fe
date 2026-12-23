@@ -75,6 +75,12 @@ export interface ComboboxProps<TOption = string, TKey extends React.Key = string
    * */
   shouldFilter?: boolean;
 
+  /**
+   * Whether any typed text is a valid value, making the options suggestions only. When true, Enter keeps the typed text
+   * unless an option is highlighted. When false, Enter also selects the only matching option. Defaults to false.
+   */
+  allowFreeText?: boolean;
+
   /** The array of items to present */
   options: TOption[];
   /**
@@ -130,6 +136,7 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
   maxHeight = '200px',
   disabled = false,
   shouldFilter = true,
+  allowFreeText = false,
   'aria-label': ariaLabel,
 }: ComboboxProps<TOption, TKey>) {
   const listboxId = useId();
@@ -200,6 +207,8 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
       e.preventDefault();
       if (popoverHighlightedIndex >= 0 && popoverHighlightedIndex < filteredOptions.length) {
         handleSelect(filteredOptions[popoverHighlightedIndex]);
+      } else if (allowFreeText) {
+        setIsPopoverOpen(false);
       } else if (filteredOptions.length === 1) {
         handleSelect(filteredOptions[0]);
       }

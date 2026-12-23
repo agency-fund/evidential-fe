@@ -10,9 +10,11 @@ import { RemoveValueButton } from '@/components/features/experiments/querybuilde
 export interface BooleanFilterProps {
   filter: Filter & TypedFilter<boolean>;
   onChange: (filter: Filter) => void;
+  /** Id of the element describing the field's data, linked to the value inputs. */
+  'aria-describedby'?: string;
 }
 
-export function BooleanFilter({ filter, onChange }: BooleanFilterProps) {
+export function BooleanFilter({ filter, onChange, 'aria-describedby': ariaDescribedBy }: BooleanFilterProps) {
   const nonNullValues = filter.value.filter((v) => v !== null);
   const hasTrue = filter.value.some((v) => v === true);
   const includesNull = filter.value.some((v) => v === null);
@@ -65,7 +67,7 @@ export function BooleanFilter({ filter, onChange }: BooleanFilterProps) {
         <Flex direction="column" gap="1">
           <Flex gap="1" align="center">
             <Select.Root value={hasTrue ? 'true' : 'false'} onValueChange={(v) => handleValueChange(v === 'true')}>
-              <Select.Trigger style={{ width: 128 }} />
+              <Select.Trigger aria-describedby={ariaDescribedBy} style={{ width: 128 }} />
               <Select.Content>
                 <Select.Item value="true">True</Select.Item>
                 <Select.Item value="false">False</Select.Item>

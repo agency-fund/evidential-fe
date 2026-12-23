@@ -14,12 +14,22 @@ export interface TypeSpecificFilterProps {
   filter: Filter;
   onChange: (filter: Filter) => void;
   summary?: FieldSummary;
+  /** Id of the element describing the field's data. String filters show suggestions instead, so they don't use it. */
+  'aria-describedby'?: string;
 }
 
-export function TypeSpecificFilter({ dataType, filter, onChange, summary }: TypeSpecificFilterProps) {
+export function TypeSpecificFilter({
+  dataType,
+  filter,
+  onChange,
+  summary,
+  'aria-describedby': ariaDescribedBy,
+}: TypeSpecificFilterProps) {
   switch (dataType) {
     case 'boolean':
-      return <BooleanFilter filter={filter as TypedFilter<boolean>} onChange={onChange} />;
+      return (
+        <BooleanFilter filter={filter as TypedFilter<boolean>} onChange={onChange} aria-describedby={ariaDescribedBy} />
+      );
 
     case 'character varying':
     case 'uuid':
@@ -33,16 +43,37 @@ export function TypeSpecificFilter({ dataType, filter, onChange, summary }: Type
       );
 
     case 'bigint':
-      return <BigIntFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <BigIntFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'integer':
     case 'double precision':
     case 'numeric':
-      return <NumericFilter filter={filter as TypedFilter<number>} onChange={onChange} dataType={dataType} />;
+      return (
+        <NumericFilter
+          filter={filter as TypedFilter<number>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'date':
     case 'timestamp without time zone':
-      return <DateFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <DateFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'json':
     case 'jsonb':

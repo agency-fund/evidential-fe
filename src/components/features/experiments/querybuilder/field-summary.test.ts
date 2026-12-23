@@ -1,9 +1,17 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { mutate } from 'swr';
 import { FieldSummary } from '@/api/methods.schemas';
-import { formatExtentValue, getSuggestedValues } from '@/components/features/experiments/querybuilder/field-summary';
+import {
+  FieldSummarySource,
+  formatExtentValue,
+  getSuggestedValues,
+  refreshFieldSummaries,
+} from '@/components/features/experiments/querybuilder/field-summary';
+
+vi.mock('swr', () => ({ default: vi.fn(), mutate: vi.fn() }));
 
 const exemplars: FieldSummary = {
-  kind: 'exemplars',
+  type: 'exemplars',
   values: [
     { value: 'US', count: 30 },
     { value: 'IN', count: 20 },
@@ -24,8 +32,27 @@ describe('getSuggestedValues', () => {
 
   it('returns nothing without exemplars', () => {
     expect(getSuggestedValues(undefined, [])).toEqual([]);
-    expect(getSuggestedValues({ kind: 'none', reason: 'high_cardinality' }, [])).toEqual([]);
-    expect(getSuggestedValues({ kind: 'extent', min: 1, max: 2, null_count: 0 }, [])).toEqual([]);
+    expect(getSuggestedValues({ type: 'none', reason: 'high_cardinality' }, [])).toEqual([]);
+    expect(getSuggestedValues({ type: 'extent', min: 1, max: 2, null_count: 0 }, [])).toEqual([]);
+  });
+});
+
+describe('refreshFieldSummaries', () => {
+  it('refreshes each field once, and keeps the summaries of fields that fail', async () => {
+    const fetchSummary = vi.fn<FieldSummarySource['fetchSummary']>(async (fieldName) => {
+      if (fieldName === 'broken') throw new Error('warehouse unavailable');
+      return { summary: exemplars };
+    });
+    const source: FieldSummarySource = { getKey: (fieldName) => ['key', fieldName], fetchSummary };
+
+    expect(await refreshFieldSummaries(source, ['country', 'broken', 'country'])).toBe(false);
+    expect(fetchSummary.mock.calls).toEqual([
+      ['country', { refresh: true }],
+      ['broken', { refresh: true }],
+    ]);
+    expect(vi.mocked(mutate).mock.calls).toEqual([[['key', 'country'], { summary: exemplars }, { revalidate: false }]]);
+
+    expect(await refreshFieldSummaries(source, ['country'])).toBe(true);
   });
 });
 

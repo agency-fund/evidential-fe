@@ -10,7 +10,7 @@ export interface FieldExtentHintProps {
 
 /** Shows the range of values found in the data for a numeric or date field. Informational only. */
 export function FieldExtentHint({ summary }: FieldExtentHintProps) {
-  if (summary?.kind !== 'extent' || summary.min === null || summary.max === null) return null;
+  if (summary?.type !== 'extent' || summary.min === null || summary.max === null) return null;
 
   return (
     <Text size="1" color="gray">

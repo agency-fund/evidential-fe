@@ -14,5 +14,5 @@ export type FlagKey = (typeof FLAGS)[keyof typeof FLAGS];
 export const FLAG_DEFAULTS: Record<FlagKey, boolean> = {
   [FLAGS.CLUSTER_EXPERIMENTS]: true,
   // Requires the backend's inspect-field endpoint.
-  [FLAGS.FILTER_SUGGESTIONS]: false,
+  [FLAGS.FILTER_SUGGESTIONS]: true,
 };

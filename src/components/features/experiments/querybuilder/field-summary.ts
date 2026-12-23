@@ -1,8 +1,13 @@
 'use client';
 
 import { createContext, useContext } from 'react';
-import useSWR, { Key } from 'swr';
-import { FieldSummary, FieldValueCount, InspectFieldResponse } from '@/api/methods.schemas';
+import useSWR, { Key, mutate } from 'swr';
+import {
+  FieldSummary,
+  FieldValueCount,
+  InspectFieldInDatasourceParams,
+  InspectFieldResponse,
+} from '@/api/methods.schemas';
 
 /**
  * Describes how to fetch the summary of a field. Supplied by the page that knows the data source and table, so the
@@ -10,7 +15,7 @@ import { FieldSummary, FieldValueCount, InspectFieldResponse } from '@/api/metho
  */
 export interface FieldSummarySource {
   getKey: (fieldName: string) => Key;
-  fetchSummary: (fieldName: string) => Promise<InspectFieldResponse>;
+  fetchSummary: (fieldName: string, params?: InspectFieldInDatasourceParams) => Promise<InspectFieldResponse>;
 }
 
 /** When no source is provided, filters render without suggestions. */
@@ -23,8 +28,8 @@ export const FieldSummaryContext = createContext<FieldSummarySource | null>(null
 export function useFieldSummary(fieldName: string | undefined): FieldSummary | undefined {
   const source = useContext(FieldSummaryContext);
   const key = source && fieldName ? source.getKey(fieldName) : null;
-  // Each fetch can query the data warehouse, and the backend does not store string values, so a summary is fetched
-  // once per field and reused for the rest of the session.
+  // The backend stores summaries, but a fetch can still query the data warehouse when none is stored or it expired, so a
+  // summary is fetched once per field and reused for the rest of the session, unless refreshFieldSummaries replaces it.
   const { data } = useSWR(key, () => (source && fieldName ? source.fetchSummary(fieldName) : undefined), {
     revalidateIfStale: false,
     revalidateOnFocus: false,
@@ -35,13 +40,30 @@ export function useFieldSummary(fieldName: string | undefined): FieldSummary | u
 }
 
 /**
+ * Recomputes the summaries of the named fields and shows them in place of the current ones. A field whose request fails
+ * keeps its current summary. Returns whether every request succeeded.
+ */
+export async function refreshFieldSummaries(
+  source: FieldSummarySource,
+  fieldNames: ReadonlyArray<string>,
+): Promise<boolean> {
+  const results = await Promise.allSettled(
+    [...new Set(fieldNames)].map(async (fieldName) => {
+      const response = await source.fetchSummary(fieldName, { refresh: true });
+      await mutate(source.getKey(fieldName), response, { revalidate: false });
+    }),
+  );
+  return results.every((result) => result.status === 'fulfilled');
+}
+
+/**
  * Returns the suggested values for a value input, excluding values already chosen in other inputs of the same filter.
  */
 export function getSuggestedValues(
   summary: FieldSummary | undefined,
   excludeValues: ReadonlyArray<string>,
 ): FieldValueCount[] {
-  if (summary?.kind !== 'exemplars') return [];
+  if (summary?.type !== 'exemplars') return [];
   const excluded = new Set(excludeValues);
   return summary.values.filter((v) => !excluded.has(v.value));
 }

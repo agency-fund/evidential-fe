@@ -10,6 +10,7 @@ import {
   getInspectFieldInDatasourceKey,
   inspectFieldInDatasource,
   useCreateExperiment,
+  useGetDatasource,
   useInspectTableInDatasource,
 } from '@/api/admin';
 import { CreateExperimentRequest, CreateExperimentResponse, FieldMetadata, Filter } from '@/api/methods.schemas';
@@ -27,6 +28,7 @@ import { createExperimentBody } from '@/api/admin.zod';
 import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { FieldSummaryContext, FieldSummarySource } from '@/components/features/experiments/querybuilder/field-summary';
+import { RefreshSummariesButton } from '@/components/features/experiments/querybuilder/refresh-summaries-button';
 import { useFeatureFlag } from '@/services/feature-flags/use-feature-flag';
 import { FLAGS } from '@/services/feature-flags/feature-flags';
 
@@ -153,6 +155,9 @@ export const ExperimentFreqStackScreen = ({
   const { data: tableData } = useInspectTableInDatasource(data.datasourceId ?? '', data.tableName ?? '', {
     refresh: false,
   });
+  const { data: datasource } = useGetDatasource(data.datasourceId ?? '', {
+    swr: { enabled: filterSuggestionsEnabled && !!data.datasourceId },
+  });
   const { trigger: triggerCreate, isMutating: triggerLoading } = useCreateExperiment(data.datasourceId!, undefined, {
     swr: {
       onSuccess: async (response) => {
@@ -168,12 +173,16 @@ export const ExperimentFreqStackScreen = ({
   const allTableFields = tableData?.fields ?? [];
   const { datasourceId, tableName } = data;
   const fieldSummarySource: FieldSummarySource | null =
-    filterSuggestionsEnabled && datasourceId && tableName
+    filterSuggestionsEnabled && datasource?.enable_field_summaries && datasourceId && tableName
       ? {
           getKey: (fieldName) => getInspectFieldInDatasourceKey(datasourceId, tableName, fieldName),
-          fetchSummary: (fieldName) => inspectFieldInDatasource(datasourceId, tableName, fieldName),
+          fetchSummary: (fieldName, params) => inspectFieldInDatasource(datasourceId, tableName, fieldName, params),
         }
       : null;
+  // A filter row whose field is not chosen yet, or is mistyped, has no summary to refresh.
+  const filteredFieldNames = (data.filters ?? [])
+    .map((filter) => filter.field_name)
+    .filter((fieldName) => allTableFields.some((field) => field.field_name === fieldName));
 
   // Filter numeric and boolean fields for metrics
   const metricFields = allTableFields.filter((f) =>
@@ -234,9 +243,12 @@ export const ExperimentFreqStackScreen = ({
           />
         </Card>
 
-        <Heading as="h3" size="3">
-          Filters
-        </Heading>
+        <Flex align="center" gap="3">
+          <Heading as="h3" size="3">
+            Filters
+          </Heading>
+          {fieldSummarySource && <RefreshSummariesButton source={fieldSummarySource} fieldNames={filteredFieldNames} />}
+        </Flex>
         <Card>
           <FieldSummaryContext.Provider value={fieldSummarySource}>
             <FilterBuilder

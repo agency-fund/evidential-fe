@@ -1,12 +1,14 @@
 'use client';
 
-import { Flex, Grid, IconButton, Text } from '@radix-ui/themes';
+import { useId } from 'react';
+import { Box, Flex, Grid, IconButton, Text } from '@radix-ui/themes';
 import { TrashIcon } from '@radix-ui/react-icons';
 import { DataType, Filter } from '@/api/methods.schemas';
 import { TypeSpecificFilter } from '@/components/features/experiments/querybuilder/type-specific-filter-input';
 import { DataTypeBadge } from '@/components/ui/data-type-badge';
 import { Combobox } from '@/components/ui/combobox';
 import { useFieldSummary } from '@/components/features/experiments/querybuilder/field-summary';
+import { BooleanCountsHint } from '@/components/features/experiments/querybuilder/boolean-counts-hint';
 import { FieldExtentHint } from '@/components/features/experiments/querybuilder/field-extent-hint';
 
 export interface FilterRowOption {
@@ -43,6 +45,7 @@ const ComboboxRow = ({ field_name, data_type }: ComboboxRowProps) => {
 export function FilterRow({ filter, availableOptions, isNewRow, onSelect, onUpdate, onRemove }: FilterRowProps) {
   const exactMatchField = availableOptions.find((f) => f.field_name === filter.field_name);
   const summary = useFieldSummary(exactMatchField?.field_name);
+  const hintId = useId();
 
   const handleComboboxChange = (value: string) => {
     // User selected the current value.
@@ -99,8 +102,12 @@ export function FilterRow({ filter, availableOptions, isNewRow, onSelect, onUpda
               filter={filter}
               onChange={onUpdate}
               summary={summary}
+              aria-describedby={hintId}
             />
-            <FieldExtentHint summary={summary} />
+            <Box id={hintId} display="contents">
+              <FieldExtentHint summary={summary} />
+              <BooleanCountsHint summary={summary} />
+            </Box>
           </Flex>
         ) : filter.field_name === '' ? (
           <Text size="2" color="gray">

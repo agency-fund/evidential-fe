@@ -18,9 +18,11 @@ export interface NumericFilterProps {
   filter: Filter & TypedFilter<number>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
+  /** Id of the element describing the field's data, linked to the value inputs. */
+  'aria-describedby'?: string;
 }
 
-export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps) {
+export function NumericFilter({ filter, onChange, dataType, 'aria-describedby': ariaDescribedBy }: NumericFilterProps) {
   // Initialize operator state based on filter configuration
   const [operator, setOperator] = useState(() => {
     if (filter.relation === 'between') {
@@ -195,6 +197,7 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -230,6 +233,7 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -265,6 +269,7 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
           <Flex direction="column" gap="1">
             <Flex gap="2" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -290,6 +295,7 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
               />
               <Text>and</Text>
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -328,6 +334,7 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
             {listValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
                 <TextField.Root
+                  aria-describedby={ariaDescribedBy}
                   type="text"
                   inputMode="decimal"
                   step={getStepAttribute()}

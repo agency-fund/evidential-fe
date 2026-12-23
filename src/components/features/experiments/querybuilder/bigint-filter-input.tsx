@@ -19,6 +19,8 @@ export interface BigIntFilterProps {
   filter: Filter & TypedFilter<string>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
+  /** Id of the element describing the field's data, linked to the value inputs. */
+  'aria-describedby'?: string;
 }
 
 const BigIntStringSchema = z.string().refine((val: string) => {
@@ -31,7 +33,7 @@ const BigIntStringSchema = z.string().refine((val: string) => {
   }
 }, 'BigInt format error');
 
-export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) {
+export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': ariaDescribedBy }: BigIntFilterProps) {
   // Initialize operator state based on filter configuration
   const [operator, setOperator] = useState(() => {
     if (filter.relation === 'between') {
@@ -192,6 +194,7 @@ export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) 
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -227,6 +230,7 @@ export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) 
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -262,6 +266,7 @@ export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) 
           <Flex direction="column" gap="1">
             <Flex gap="2" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -287,6 +292,7 @@ export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) 
               />
               <Text>and</Text>
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="text"
                 inputMode="decimal"
                 step={getStepAttribute()}
@@ -325,6 +331,7 @@ export function BigIntFilter({ filter, onChange, dataType }: BigIntFilterProps) 
             {listValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
                 <TextField.Root
+                  aria-describedby={ariaDescribedBy}
                   type="text"
                   inputMode="decimal"
                   step={getStepAttribute()}

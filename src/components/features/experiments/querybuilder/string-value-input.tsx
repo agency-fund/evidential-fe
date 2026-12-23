@@ -60,6 +60,7 @@ export function StringValueInput({
       getKeyForOption={getValue}
       placeholder=""
       noMatchText={null}
+      allowFreeText
       leftSlot={false}
       minWidth="20ch"
       aria-label={ariaLabel}

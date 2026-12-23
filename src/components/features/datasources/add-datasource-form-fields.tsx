@@ -11,6 +11,7 @@ import {
   RedshiftDsn,
 } from '@/api/methods.schemas';
 import { PostgresSslModes } from '@/services/typehelper';
+import { EnableFieldSummariesField } from '@/components/features/datasources/enable-field-summaries-field';
 import { ServiceAccountJsonField } from '@/components/features/datasources/service-account-json-field';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -34,6 +35,7 @@ export interface DatasourceFormData {
   dataset: string;
   credentials_json: string;
   spreadsheet_url: string;
+  enable_field_summaries: boolean;
   // UI state
   dwhType: AllowedDwhTypes;
   showPassword: boolean;
@@ -52,6 +54,7 @@ export type AddDatasourceFormMessage =
   | { type: 'set-dataset'; value: string }
   | { type: 'set-credentials-json'; value: string }
   | { type: 'set-spreadsheet-url'; value: string }
+  | { type: 'set-enable-field-summaries'; value: boolean }
   | { type: 'set-dwh-type'; value: AllowedDwhTypes }
   | { type: 'toggle-show-password' }
   | { type: 'reset' };
@@ -70,6 +73,7 @@ export function defaultDatasourceFormData(): DatasourceFormData {
     dataset: '',
     credentials_json: '',
     spreadsheet_url: '',
+    enable_field_summaries: true,
     dwhType: 'postgres',
     showPassword: false,
   };
@@ -101,6 +105,8 @@ export function datasourceFormReducer(data: DatasourceFormData, msg: AddDatasour
       return { ...data, credentials_json: msg.value };
     case 'set-spreadsheet-url':
       return { ...data, spreadsheet_url: msg.value };
+    case 'set-enable-field-summaries':
+      return { ...data, enable_field_summaries: msg.value };
     case 'set-dwh-type': {
       const currentPortIsDefault = Object.values(portMap).includes(data.port);
       const newPort = currentPortIsDefault && portMap[msg.value] ? portMap[msg.value] : data.port;
@@ -380,6 +386,10 @@ export function AddDatasourceFormFields({
           />
         </>
       )}
+      <EnableFieldSummariesField
+        checked={data.enable_field_summaries}
+        onChange={(value) => dispatch({ type: 'set-enable-field-summaries', value })}
+      />
     </>
   );
 }
