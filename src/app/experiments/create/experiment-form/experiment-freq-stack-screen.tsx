@@ -29,8 +29,11 @@ import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { FieldSummaryContext, FieldSummarySource } from '@/components/features/experiments/querybuilder/field-summary';
 import { RefreshSummariesButton } from '@/components/features/experiments/querybuilder/refresh-summaries-button';
-import { useFeatureFlag } from '@/services/feature-flags/use-feature-flag';
-import { FLAGS } from '@/services/feature-flags/feature-flags';
+import { SuggestionsOffNote } from '@/components/features/experiments/querybuilder/suggestions-off-note';
+import {
+  ReportInvalidInputContext,
+  useInvalidFilterInputs,
+} from '@/components/features/experiments/querybuilder/invalid-filter-inputs';
 
 export type ExperimentFreqStackScreenMessage =
   | MetricBuilderAction
@@ -40,6 +43,8 @@ export type ExperimentFreqStackScreenMessage =
   | { type: 'set-strata'; strata: FieldMetadata[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
   | { type: 'set-create-error'; response: ErrorType<unknown> | undefined };
+
+const INVALID_FILTERS_REASON = 'Enter valid numbers in the filters.';
 
 const getPrimaryAnalysisAvailableN = (data: ExperimentFormData): number | undefined => {
   if (!data.powerCheckResponse || !data.primaryMetric) return undefined;
@@ -151,13 +156,11 @@ export const ExperimentFreqStackScreen = ({
   navigateNext,
 }: ScreenProps<ExperimentFormData, ExperimentFreqStackScreenMessage, ExperimentScreenId>) => {
   const [validationError, setValidationError] = useState<string | null>(null);
-  const filterSuggestionsEnabled = useFeatureFlag(FLAGS.FILTER_SUGGESTIONS);
+  const { hasInvalidInputs: hasInvalidFilters, reportInvalidInput } = useInvalidFilterInputs();
   const { data: tableData } = useInspectTableInDatasource(data.datasourceId ?? '', data.tableName ?? '', {
     refresh: false,
   });
-  const { data: datasource } = useGetDatasource(data.datasourceId ?? '', {
-    swr: { enabled: filterSuggestionsEnabled && !!data.datasourceId },
-  });
+  const { data: datasource } = useGetDatasource(data.datasourceId ?? '');
   const { trigger: triggerCreate, isMutating: triggerLoading } = useCreateExperiment(data.datasourceId!, undefined, {
     swr: {
       onSuccess: async (response) => {
@@ -173,13 +176,13 @@ export const ExperimentFreqStackScreen = ({
   const allTableFields = tableData?.fields ?? [];
   const { datasourceId, tableName } = data;
   const fieldSummarySource: FieldSummarySource | null =
-    filterSuggestionsEnabled && datasource?.enable_field_summaries && datasourceId && tableName
+    datasource?.enable_field_summaries && datasourceId && tableName
       ? {
           getKey: (fieldName) => getInspectFieldInDatasourceKey(datasourceId, tableName, fieldName),
           fetchSummary: (fieldName, params) => inspectFieldInDatasource(datasourceId, tableName, fieldName, params),
         }
       : null;
-  // A filter row whose field is not chosen yet, or is mistyped, has no summary to refresh.
+  // Skip filters whose field is not chosen yet or is mistyped.
   const filteredFieldNames = (data.filters ?? [])
     .map((filter) => filter.field_name)
     .filter((fieldName) => allTableFields.some((field) => field.field_name === fieldName));
@@ -197,7 +200,7 @@ export const ExperimentFreqStackScreen = ({
     .map((s) => availableStrata.find((f) => f.field_name === s.field_name))
     .filter((f): f is FieldMetadata => Boolean(f));
 
-  const nextDisabledReasons = getNextDisabledReasons(data);
+  const nextDisabledReasons = hasInvalidFilters ? [INVALID_FILTERS_REASON] : getNextDisabledReasons(data);
   const nextEnabled = nextDisabledReasons.length === 0;
   const nextTooltip = nextEnabled ? undefined : nextDisabledReasons.join('\n');
 
@@ -248,14 +251,17 @@ export const ExperimentFreqStackScreen = ({
             Filters
           </Heading>
           {fieldSummarySource && <RefreshSummariesButton source={fieldSummarySource} fieldNames={filteredFieldNames} />}
+          {datasource?.enable_field_summaries === false && <SuggestionsOffNote datasourceId={datasource.id} />}
         </Flex>
         <Card>
           <FieldSummaryContext.Provider value={fieldSummarySource}>
-            <FilterBuilder
-              availableFields={allTableFields}
-              initialFilters={data.filters ?? []}
-              onChange={(filters) => dispatch({ type: 'set-filters', filters })}
-            />
+            <ReportInvalidInputContext.Provider value={reportInvalidInput}>
+              <FilterBuilder
+                availableFields={allTableFields}
+                initialFilters={data.filters ?? []}
+                onChange={(filters) => dispatch({ type: 'set-filters', filters })}
+              />
+            </ReportInvalidInputContext.Provider>
           </FieldSummaryContext.Provider>
         </Card>
 
@@ -279,7 +285,11 @@ export const ExperimentFreqStackScreen = ({
             <Heading as="h3" size="3">
               Power Analysis
             </Heading>
-            <PowerCheckSection data={data} dispatch={dispatch} />
+            <PowerCheckSection
+              data={data}
+              dispatch={dispatch}
+              disabledReason={hasInvalidFilters ? INVALID_FILTERS_REASON : undefined}
+            />
           </Flex>
         )}
       </Flex>

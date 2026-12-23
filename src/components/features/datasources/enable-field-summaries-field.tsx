@@ -7,7 +7,7 @@ interface EnableFieldSummariesFieldProps {
   onChange: (checked: boolean) => void;
 }
 
-/** Lets a datasource opt in to, or out of, field summaries: the hints shown while building experiment filters. */
+/** Switch for field summaries, the hints shown while building filters. */
 export const EnableFieldSummariesField = ({ checked, onChange }: EnableFieldSummariesFieldProps) => {
   const helpTextId = useId();
 

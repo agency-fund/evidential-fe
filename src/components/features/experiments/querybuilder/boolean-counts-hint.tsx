@@ -7,7 +7,7 @@ export interface BooleanCountsHintProps {
   summary?: FieldSummary;
 }
 
-/** Shows how many rows have each value of a boolean field. Informational only. */
+/** Shows how many rows have each value of a boolean field. */
 export function BooleanCountsHint({ summary }: BooleanCountsHintProps) {
   if (summary?.type !== 'boolean') return null;
 

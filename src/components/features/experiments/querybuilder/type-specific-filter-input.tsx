@@ -14,7 +14,7 @@ export interface TypeSpecificFilterProps {
   filter: Filter;
   onChange: (filter: Filter) => void;
   summary?: FieldSummary;
-  /** Id of the element describing the field's data. String filters show suggestions instead, so they don't use it. */
+  /** Id of the hint about the field's data. */
   'aria-describedby'?: string;
 }
 

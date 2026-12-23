@@ -61,6 +61,11 @@ describe('formatExtentValue', () => {
     expect(formatExtentValue(3)).toBe('3');
   });
 
+  it('does not round small numbers to zero or shorten large ones', () => {
+    expect(formatExtentValue(0.00034)).toBe((0.00034).toLocaleString(undefined, { maximumFractionDigits: 5 }));
+    expect(formatExtentValue(1234567.891)).toBe((1234567.891).toLocaleString());
+  });
+
   it('keeps bigint strings unchanged', () => {
     expect(formatExtentValue('9007199254740993')).toBe('9007199254740993');
   });

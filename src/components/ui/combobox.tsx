@@ -75,10 +75,7 @@ export interface ComboboxProps<TOption = string, TKey extends React.Key = string
    * */
   shouldFilter?: boolean;
 
-  /**
-   * Whether any typed text is a valid value, making the options suggestions only. When true, Enter keeps the typed text
-   * unless an option is highlighted. When false, Enter also selects the only matching option. Defaults to false.
-   */
+  /** Whether any typed text is valid. If so, Enter does not select the only matching option. Defaults to false. */
   allowFreeText?: boolean;
 
   /** The array of items to present */
@@ -256,6 +253,10 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
             autoFocus={autoFocus}
             disabled={disabled}
             onFocus={() => !disabled && setIsPopoverOpen(true)}
+            onBlur={() => {
+              // Radix only closes a visible dropdown. Options that load later would open a hidden one.
+              if (!showDropdown) setIsPopoverOpen(false);
+            }}
             onPointerDown={() => !disabled && setIsPopoverOpen(true)}
           >
             {defaultLeftSlot ? <TextField.Slot>{defaultLeftSlot}</TextField.Slot> : null}

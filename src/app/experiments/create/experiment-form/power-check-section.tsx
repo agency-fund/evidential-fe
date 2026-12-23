@@ -78,6 +78,8 @@ export type PowerCheckSectionAction =
 interface PowerCheckSectionProps {
   data: ExperimentFormData;
   dispatch: (action: PowerCheckSectionAction | ClusterStatisticsSectionAction) => void;
+  /** Set when a problem outside this section prevents a power check. */
+  disabledReason?: string;
 }
 
 const availableSampleSufficientBadge = (
@@ -104,8 +106,11 @@ const waitingForOutcomesBadge = (
   />
 );
 
-const isPowerCheckButtonEnabled = (isMutating: boolean, data: ExperimentFormData) => {
+const isPowerCheckButtonEnabled = (isMutating: boolean, data: ExperimentFormData, disabledReason?: string) => {
   const reasons = [];
+  if (disabledReason) {
+    reasons.push(disabledReason);
+  }
   if (isMutating) {
     reasons.push('Running power check');
   }
@@ -151,7 +156,7 @@ function RunPowerCheckButton({ enabled, onClick, loading, disabledReason }: Powe
   );
 }
 
-export function PowerCheckSection({ data, dispatch }: PowerCheckSectionProps) {
+export function PowerCheckSection({ data, dispatch, disabledReason }: PowerCheckSectionProps) {
   const [validationError, setValidationError] = useState<string | null>(null);
   const [mdeValidationError, setMdeValidationError] = useState<string | null>(null);
   const {
@@ -171,7 +176,7 @@ export function PowerCheckSection({ data, dispatch }: PowerCheckSectionProps) {
   } = usePowerCheck(data.datasourceId!, {
     swr: { swrKey: `${data.datasourceId}/power/mde-estimate` },
   });
-  const { enabled, reason } = isPowerCheckButtonEnabled(isMutating, data);
+  const { enabled, reason } = isPowerCheckButtonEnabled(isMutating, data, disabledReason);
 
   /**
    * Stores the one-time choice and re-runs the power check with it. If the re-run fails, the switch goes back to

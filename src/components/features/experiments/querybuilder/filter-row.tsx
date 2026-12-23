@@ -10,6 +10,7 @@ import { Combobox } from '@/components/ui/combobox';
 import { useFieldSummary } from '@/components/features/experiments/querybuilder/field-summary';
 import { BooleanCountsHint } from '@/components/features/experiments/querybuilder/boolean-counts-hint';
 import { FieldExtentHint } from '@/components/features/experiments/querybuilder/field-extent-hint';
+import { NoSummaryHint } from '@/components/features/experiments/querybuilder/no-summary-hint';
 
 export interface FilterRowOption {
   field_name: string;
@@ -107,6 +108,7 @@ export function FilterRow({ filter, availableOptions, isNewRow, onSelect, onUpda
             <Box id={hintId} display="contents">
               <FieldExtentHint summary={summary} />
               <BooleanCountsHint summary={summary} />
+              <NoSummaryHint summary={summary} />
             </Box>
           </Flex>
         ) : filter.field_name === '' ? (

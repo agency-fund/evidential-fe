@@ -1,6 +1,6 @@
 'use client';
 
-import { Flex, Select, Text, TextField } from '@radix-ui/themes';
+import { Flex, Select, Text } from '@radix-ui/themes';
 import { DataType, Filter } from '@/api/methods.schemas';
 import {
   createDefaultValueForOperator,
@@ -13,25 +13,19 @@ import React, { useState } from 'react';
 import { z } from 'zod';
 import { IncludeNullButton } from '@/components/features/experiments/querybuilder/include-null-button';
 import { AddValueButton } from '@/components/features/experiments/querybuilder/add-value-button';
+import { NumberValueInput } from '@/components/features/experiments/querybuilder/number-value-input';
 import { RemoveValueButton } from '@/components/features/experiments/querybuilder/remove-value-button';
 
 export interface BigIntFilterProps {
   filter: Filter & TypedFilter<string>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
-  /** Id of the element describing the field's data, linked to the value inputs. */
+  /** Id of the hint about the field's data. */
   'aria-describedby'?: string;
 }
 
-const BigIntStringSchema = z.string().refine((val: string) => {
-  // decimals, sci-notation, random letters etc should fail.
-  try {
-    BigInt(val);
-    return true;
-  } catch {
-    return false;
-  }
-}, 'BigInt format error');
+// Decimals, sci-notation, random letters etc should fail. So should hex, which BigInt() accepts but the backend doesn't.
+const BigIntStringSchema = z.string().regex(/^-?\d+$/, 'BigInt format error');
 
 export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': ariaDescribedBy }: BigIntFilterProps) {
   // Initialize operator state based on filter configuration
@@ -97,9 +91,11 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
     return parsedValue.success ? inputValue : null;
   };
 
-  const getStepAttribute = (): string => {
-    return '1';
-  };
+  // A blank input is not invalid, because it gets a default value on blur.
+  const isInvalidDraft = (inputValue: string): boolean =>
+    inputValue.trim() !== '' && inputValue !== '-' && parseValue(inputValue) === null;
+
+  const errorText = 'Not a whole number. Use only digits, like 1500.';
 
   const handleListValueChange = (index: number, inputValue: string) => {
     // Update the string state
@@ -193,15 +189,13 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
         return (
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
-              <TextField.Root
+              <NumberValueInput
+                aria-label={`Minimum for ${filter.field_name}`}
                 aria-describedby={ariaDescribedBy}
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
                 value={greaterThanValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(greaterThanValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setGreaterThanValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -229,15 +223,13 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
         return (
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
-              <TextField.Root
+              <NumberValueInput
+                aria-label={`Maximum for ${filter.field_name}`}
                 aria-describedby={ariaDescribedBy}
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
                 value={lessThanValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(lessThanValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setLessThanValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -265,15 +257,13 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
         return (
           <Flex direction="column" gap="1">
             <Flex gap="2" align="center">
-              <TextField.Root
+              <NumberValueInput
+                aria-label={`Minimum for ${filter.field_name}`}
                 aria-describedby={ariaDescribedBy}
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
                 value={betweenMinValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(betweenMinValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setBetweenMinValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -291,14 +281,13 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
                 }}
               />
               <Text>and</Text>
-              <TextField.Root
+              <NumberValueInput
+                aria-label={`Maximum for ${filter.field_name}`}
                 aria-describedby={ariaDescribedBy}
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
                 value={betweenMaxValue}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(betweenMaxValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setBetweenMaxValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -330,14 +319,17 @@ export function BigIntFilter({ filter, onChange, dataType, 'aria-describedby': a
           <Flex direction="column" gap="1">
             {listValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
-                <TextField.Root
+                <NumberValueInput
+                  aria-label={
+                    listValues.length > 1
+                      ? `Value ${idx + 1} for ${filter.field_name}`
+                      : `Value for ${filter.field_name}`
+                  }
                   aria-describedby={ariaDescribedBy}
-                  type="text"
-                  inputMode="decimal"
-                  step={getStepAttribute()}
                   value={val}
-                  style={{ width: '20ch' }}
-                  onChange={(e) => handleListValueChange(idx, e.target.value)}
+                  isInvalid={isInvalidDraft(val)}
+                  errorText={errorText}
+                  onChange={(inputValue) => handleListValueChange(idx, inputValue)}
                   onBlur={() => {
                     // On blur, if the field is empty, set a default value
                     if (listValues[idx].trim() === '' || listValues[idx] === '-') {

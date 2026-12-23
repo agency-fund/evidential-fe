@@ -1405,6 +1405,7 @@ export const NoSummaryReason = {
 	high_cardinality: "high_cardinality",
 	unsupported_type: "unsupported_type",
 	timeout: "timeout",
+	too_large: "too_large",
 	empty: "empty",
 	disabled: "disabled",
 } as const;

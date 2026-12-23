@@ -38,10 +38,7 @@ export interface StringValueInputProps {
   'aria-label': string;
 }
 
-/**
- * A free-text input for a string filter value that suggests values found in the data. Suggestions never restrict
- * input: any typed value is accepted.
- */
+/** A free-text input for a string filter value, with suggestions from the data. */
 export function StringValueInput({
   value,
   onChange,
