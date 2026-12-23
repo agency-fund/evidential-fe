@@ -73,7 +73,7 @@ export function defaultDatasourceFormData(): DatasourceFormData {
     dataset: '',
     credentials_json: '',
     spreadsheet_url: '',
-    enable_field_summaries: true,
+    enable_field_summaries: false,
     dwhType: 'postgres',
     showPassword: false,
   };

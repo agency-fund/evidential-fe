@@ -53,7 +53,7 @@ const defaultFormData = (): FormFields => ({
   dataset: '',
   credentials_json: { type: 'hidden' },
   spreadsheet_url: '',
-  enable_field_summaries: true,
+  enable_field_summaries: false,
 });
 
 const formDataForDatasource = (data: GetDatasourceResponse): FormFields => {
