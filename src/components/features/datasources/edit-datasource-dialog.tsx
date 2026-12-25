@@ -1,5 +1,6 @@
 'use client';
 import { Button, Dialog, Flex, IconButton, Select, Text, TextField } from '@radix-ui/themes';
+import { EnableFieldSummariesField } from '@/components/features/datasources/enable-field-summaries-field';
 import { ServiceAccountJsonField } from '@/components/features/datasources/service-account-json-field';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { EyeClosedIcon, EyeOpenIcon, GearIcon, InfoCircledIcon, Pencil2Icon } from '@radix-ui/react-icons';
@@ -37,6 +38,7 @@ interface FormFields {
   dataset: string;
   credentials_json: GcpServiceAccount | Hidden;
   spreadsheet_url: string;
+  enable_field_summaries: boolean;
 }
 
 const defaultFormData = (): FormFields => ({
@@ -52,6 +54,7 @@ const defaultFormData = (): FormFields => ({
   dataset: '',
   credentials_json: { type: 'hidden' },
   spreadsheet_url: '',
+  enable_field_summaries: false,
 });
 
 const formDataForDatasource = (data: GetDatasourceResponse): FormFields => {
@@ -59,6 +62,7 @@ const formDataForDatasource = (data: GetDatasourceResponse): FormFields => {
   let formData: FormFields = {
     ...defaultFormData(),
     name: data.name,
+    enable_field_summaries: data.enable_field_summaries,
   };
 
   if (dsn.type === 'api_only') {
@@ -216,6 +220,9 @@ export const EditDatasourceDialog = ({
         sslmode: formData.sslmode,
         search_path: formData.search_path || null,
       };
+    }
+    if (!isNoDWH) {
+      updateData.enable_field_summaries = formData.enable_field_summaries;
     }
 
     await updateDatasource(updateData, {
@@ -462,6 +469,13 @@ export const EditDatasourceDialog = ({
                   value={formData.credentials_json.type === 'hidden' ? '' : formData.credentials_json.content}
                 />
               </>
+            )}
+
+            {!isNoDWH && (
+              <EnableFieldSummariesField
+                checked={formData.enable_field_summaries}
+                onChange={(value) => setFormData((prev) => ({ ...prev, enable_field_summaries: value }))}
+              />
             )}
           </Flex>
 

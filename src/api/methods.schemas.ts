@@ -329,6 +329,21 @@ export interface BanditExperimentAnalysisResponse {
 	contexts?: BanditExperimentAnalysisResponseContexts;
 }
 
+export type BooleanSummaryType =
+	(typeof BooleanSummaryType)[keyof typeof BooleanSummaryType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const BooleanSummaryType = {
+	boolean: "boolean",
+} as const;
+
+export interface BooleanSummary {
+	type: BooleanSummaryType;
+	true_count: number;
+	false_count: number;
+	null_count: number;
+}
+
 export type BqDsnType = (typeof BqDsnType)[keyof typeof BqDsnType];
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
@@ -458,11 +473,14 @@ export interface CreateApiKeyResponse {
 	key: string;
 }
 
+export type CreateDatasourceRequestEnableFieldSummaries = boolean | null;
+
 export interface CreateDatasourceRequest {
 	/** @maxLength 64 */
 	organization_id: string;
 	name: string;
 	dsn: Dsn;
+	enable_field_summaries?: CreateDatasourceRequestEnableFieldSummaries;
 }
 
 export interface CreateDatasourceResponse {
@@ -745,6 +763,21 @@ export interface EventSummary {
 	status_icon?: EventSummaryStatusIcon;
 }
 
+export type ExemplarsSummaryType =
+	(typeof ExemplarsSummaryType)[keyof typeof ExemplarsSummaryType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ExemplarsSummaryType = {
+	exemplars: "exemplars",
+} as const;
+
+export interface ExemplarsSummary {
+	type: ExemplarsSummaryType;
+	values: FieldValueCount[];
+	truncated: boolean;
+	approx_distinct: number;
+}
+
 export type ExperimentAnalysisResponse =
 	| FreqExperimentAnalysisResponse
 	| BanditExperimentAnalysisResponse;
@@ -784,6 +817,23 @@ export const ExperimentState = {
 	abandoned: "abandoned",
 	committed: "committed",
 } as const;
+
+export type ExtentSummaryType =
+	(typeof ExtentSummaryType)[keyof typeof ExtentSummaryType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const ExtentSummaryType = {
+	extent: "extent",
+} as const;
+
+export interface ExtentSummary {
+	type: ExtentSummaryType;
+	min: ExtentValue;
+	max: ExtentValue;
+	null_count: number;
+}
+
+export type ExtentValue = number | number | string | null;
 
 export type FeedbackSummaryResolvedAt = string | null;
 
@@ -849,6 +899,17 @@ export interface FieldMetadata {
 	description: string;
 }
 
+export type FieldSummary =
+	| ExemplarsSummary
+	| ExtentSummary
+	| BooleanSummary
+	| NoSummary;
+
+export interface FieldValueCount {
+	value: string;
+	count: number;
+}
+
 export interface Filter {
 	/**
 	 * @minLength 1
@@ -911,6 +972,7 @@ export interface GetDatasourceResponse {
 	organization_id: string;
 	/** @maxLength 100 */
 	organization_name: string;
+	enable_field_summaries: boolean;
 }
 
 export type GetExperimentAssignmentsResponseBalanceCheck = BalanceCheck | null;
@@ -1071,6 +1133,10 @@ export interface InspectDatasourceTableResponse {
 	detected_unique_id_fields: string[];
 	fields: FieldMetadata[];
 	display_name?: InspectDatasourceTableResponseDisplayName;
+}
+
+export interface InspectFieldResponse {
+	summary: FieldSummary;
 }
 
 export interface Journey {
@@ -1317,6 +1383,31 @@ export type MetricType = (typeof MetricType)[keyof typeof MetricType];
 export const MetricType = {
 	binary: "binary",
 	numeric: "numeric",
+} as const;
+
+export type NoSummaryType = (typeof NoSummaryType)[keyof typeof NoSummaryType];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const NoSummaryType = {
+	none: "none",
+} as const;
+
+export interface NoSummary {
+	type: NoSummaryType;
+	reason: NoSummaryReason;
+}
+
+export type NoSummaryReason =
+	(typeof NoSummaryReason)[keyof typeof NoSummaryReason];
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const NoSummaryReason = {
+	high_cardinality: "high_cardinality",
+	unsupported_type: "unsupported_type",
+	timeout: "timeout",
+	too_large: "too_large",
+	empty: "empty",
+	disabled: "disabled",
 } as const;
 
 export interface OidcClientConfigResponse {
@@ -1794,9 +1885,12 @@ export type UpdateDatasourceRequestName = string | null;
 
 export type UpdateDatasourceRequestDsn = Dsn | null;
 
+export type UpdateDatasourceRequestEnableFieldSummaries = boolean | null;
+
 export interface UpdateDatasourceRequest {
 	name?: UpdateDatasourceRequestName;
 	dsn?: UpdateDatasourceRequestDsn;
+	enable_field_summaries?: UpdateDatasourceRequestEnableFieldSummaries;
 }
 
 export type UpdateDomainSettingsRequestAllowSignup = boolean | null;
@@ -2046,6 +2140,10 @@ export type InspectDatasourceParams = {
 };
 
 export type InspectTableInDatasourceParams = {
+	refresh?: boolean;
+};
+
+export type InspectFieldInDatasourceParams = {
 	refresh?: boolean;
 };
 

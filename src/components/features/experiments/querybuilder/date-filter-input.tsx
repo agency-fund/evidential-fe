@@ -19,9 +19,10 @@ export interface DateFilterProps {
   filter: Filter & TypedFilter<string>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
+  'aria-describedby'?: string;
 }
 
-export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
+export function DateFilter({ filter, onChange, dataType, 'aria-describedby': ariaDescribedBy }: DateFilterProps) {
   // Initialize operator state based on filter configuration
   const [operator, setOperator] = useState(() => {
     if (filter.relation === 'between') {
@@ -124,6 +125,7 @@ export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="date"
                 value={filter.value[0] as string}
                 onChange={(e) => {
@@ -143,6 +145,7 @@ export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="date"
                 value={filter.value[1] as string}
                 onChange={(e) => {
@@ -162,6 +165,7 @@ export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
           <Flex direction="column" gap="1">
             <Flex gap="2" align="center">
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="date"
                 value={filter.value[0] as string}
                 onChange={(e) => {
@@ -170,6 +174,7 @@ export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
               />
               <Text>and</Text>
               <TextField.Root
+                aria-describedby={ariaDescribedBy}
                 type="date"
                 value={filter.value[1] as string}
                 onChange={(e) => {
@@ -192,6 +197,7 @@ export function DateFilter({ filter, onChange, dataType }: DateFilterProps) {
             {nonNullValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
                 <TextField.Root
+                  aria-describedby={ariaDescribedBy}
                   type="date"
                   value={val as string}
                   onChange={(e) => handleValueChange(idx, e.target.value)}

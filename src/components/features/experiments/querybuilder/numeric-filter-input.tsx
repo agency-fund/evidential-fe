@@ -1,6 +1,6 @@
 'use client';
 
-import { Flex, Select, Text, TextField } from '@radix-ui/themes';
+import { Flex, Select, Text } from '@radix-ui/themes';
 import { DataType, Filter } from '@/api/methods.schemas';
 import {
   createDefaultValueForOperator,
@@ -12,15 +12,17 @@ import {
 import React, { useState } from 'react';
 import { IncludeNullButton } from '@/components/features/experiments/querybuilder/include-null-button';
 import { AddValueButton } from '@/components/features/experiments/querybuilder/add-value-button';
+import { NumberValueInput } from '@/components/features/experiments/querybuilder/number-value-input';
 import { RemoveValueButton } from '@/components/features/experiments/querybuilder/remove-value-button';
 
 export interface NumericFilterProps {
   filter: Filter & TypedFilter<number>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
+  'aria-describedby'?: string;
 }
 
-export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps) {
+export function NumericFilter({ filter, onChange, dataType, 'aria-describedby': ariaDescribedBy }: NumericFilterProps) {
   // Initialize operator state based on filter configuration
   const [operator, setOperator] = useState(() => {
     if (filter.relation === 'between') {
@@ -75,6 +77,8 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
     });
   };
 
+  const isInteger = dataType === 'integer' || dataType === 'bigint';
+
   const parseValue = (inputValue: string): number | null => {
     // Allow empty string to be treated as a special case
     if (inputValue.trim() === '' || inputValue === '-') {
@@ -82,25 +86,25 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
     }
 
     // Check if the input is a valid number string
-    const isValidNumber = /^-?\d*\.?\d*$/.test(inputValue);
+    // String() formats very small and large numbers with an exponent.
+    const isValidNumber = (isInteger ? /^-?\d+$/ : /^-?\d*\.?\d*(e[+-]?\d+)?$/i).test(inputValue);
     if (!isValidNumber) {
       return null;
     }
 
-    const parsedValue =
-      dataType === 'integer' || dataType === 'bigint' ? parseInt(inputValue, 10) : parseFloat(inputValue);
+    const parsedValue = isInteger ? parseInt(inputValue, 10) : parseFloat(inputValue);
 
-    // If parsing resulted in NaN, return null
-    return isNaN(parsedValue) ? null : parsedValue;
+    // "." parses to NaN and "1e999" to Infinity.
+    return Number.isFinite(parsedValue) ? parsedValue : null;
   };
 
-  const getStepAttribute = (): string => {
-    if (dataType === 'integer' || dataType === 'bigint') {
-      return '1';
-    } else {
-      return 'any'; // Allows any decimal input for floating-point types
-    }
-  };
+  // A blank input is not invalid, because it gets a default value on blur.
+  const isInvalidDraft = (inputValue: string): boolean =>
+    inputValue.trim() !== '' && inputValue !== '-' && parseValue(inputValue) === null;
+
+  const errorText = isInteger
+    ? 'Not a whole number. Use only digits, like 1500.'
+    : 'Not a number. Use only digits and a decimal point, like 1500.5.';
 
   const handleListValueChange = (index: number, inputValue: string) => {
     // Update the string state
@@ -194,14 +198,13 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
         return (
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
-              <TextField.Root
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
+              <NumberValueInput
+                aria-label={`Minimum for ${filter.field_name}`}
+                aria-describedby={ariaDescribedBy}
                 value={greaterThanValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(greaterThanValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setGreaterThanValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -229,14 +232,13 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
         return (
           <Flex direction="column" gap="1">
             <Flex gap="1" align="center">
-              <TextField.Root
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
+              <NumberValueInput
+                aria-label={`Maximum for ${filter.field_name}`}
+                aria-describedby={ariaDescribedBy}
                 value={lessThanValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(lessThanValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setLessThanValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -264,14 +266,13 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
         return (
           <Flex direction="column" gap="1">
             <Flex gap="2" align="center">
-              <TextField.Root
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
+              <NumberValueInput
+                aria-label={`Minimum for ${filter.field_name}`}
+                aria-describedby={ariaDescribedBy}
                 value={betweenMinValue}
-                style={{ width: '20ch' }}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(betweenMinValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setBetweenMinValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -289,13 +290,13 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
                 }}
               />
               <Text>and</Text>
-              <TextField.Root
-                type="text"
-                inputMode="decimal"
-                step={getStepAttribute()}
+              <NumberValueInput
+                aria-label={`Maximum for ${filter.field_name}`}
+                aria-describedby={ariaDescribedBy}
                 value={betweenMaxValue}
-                onChange={(e) => {
-                  const inputValue = e.target.value;
+                isInvalid={isInvalidDraft(betweenMaxValue)}
+                errorText={errorText}
+                onChange={(inputValue) => {
                   setBetweenMaxValue(inputValue);
 
                   const parsedValue = parseValue(inputValue);
@@ -327,13 +328,13 @@ export function NumericFilter({ filter, onChange, dataType }: NumericFilterProps
           <Flex direction="column" gap="1">
             {listValues.map((val, idx) => (
               <Flex key={idx} gap="1" align="center">
-                <TextField.Root
-                  type="text"
-                  inputMode="decimal"
-                  step={getStepAttribute()}
+                <NumberValueInput
+                  aria-label={`Value ${idx + 1} for ${filter.field_name}`}
+                  aria-describedby={ariaDescribedBy}
                   value={val}
-                  style={{ width: '20ch' }}
-                  onChange={(e) => handleListValueChange(idx, e.target.value)}
+                  isInvalid={isInvalidDraft(val)}
+                  errorText={errorText}
+                  onChange={(inputValue) => handleListValueChange(idx, inputValue)}
                   onBlur={() => {
                     // On blur, if the field is empty, set a default value
                     if (listValues[idx].trim() === '' || listValues[idx] === '-') {

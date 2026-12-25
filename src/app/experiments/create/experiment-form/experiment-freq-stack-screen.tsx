@@ -6,7 +6,13 @@ import { Card, Flex, Heading } from '@radix-ui/themes';
 import { MetricBuilder, MetricBuilderAction } from '@/components/features/experiments/metric-builder';
 import { FilterBuilder } from '@/components/features/experiments/querybuilder/filter-builder';
 import { StrataBuilder } from '@/components/features/experiments/strata-builder';
-import { useCreateExperiment, useInspectTableInDatasource } from '@/api/admin';
+import {
+  getInspectFieldInDatasourceKey,
+  inspectFieldInDatasource,
+  useCreateExperiment,
+  useGetDatasource,
+  useInspectTableInDatasource,
+} from '@/api/admin';
 import { CreateExperimentRequest, CreateExperimentResponse, FieldMetadata, Filter } from '@/api/methods.schemas';
 import { PowerCheckSection, PowerCheckSectionAction } from './power-check-section';
 import { ClusterStatisticsSectionAction } from './cluster-statistics-section';
@@ -21,6 +27,13 @@ import { getAssignableN, getPowerAnalysis } from '@/services/experiment-utils';
 import { createExperimentBody } from '@/api/admin.zod';
 import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
+import { FieldSummaryContext, FieldSummarySource } from '@/components/features/experiments/querybuilder/field-summary';
+import { RefreshSummariesButton } from '@/components/features/experiments/querybuilder/refresh-summaries-button';
+import { SuggestionsNote } from '@/components/features/experiments/querybuilder/suggestions-note';
+import {
+  ReportInvalidInputContext,
+  useInvalidFilterInputs,
+} from '@/components/features/experiments/querybuilder/invalid-filter-inputs';
 
 export type ExperimentFreqStackScreenMessage =
   | MetricBuilderAction
@@ -30,6 +43,8 @@ export type ExperimentFreqStackScreenMessage =
   | { type: 'set-strata'; strata: FieldMetadata[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
   | { type: 'set-create-error'; response: ErrorType<unknown> | undefined };
+
+const INVALID_FILTERS_REASON = 'Enter valid numbers in the filters.';
 
 const getPrimaryAnalysisAvailableN = (data: ExperimentFormData): number | undefined => {
   if (!data.powerCheckResponse || !data.primaryMetric) return undefined;
@@ -141,9 +156,11 @@ export const ExperimentFreqStackScreen = ({
   navigateNext,
 }: ScreenProps<ExperimentFormData, ExperimentFreqStackScreenMessage, ExperimentScreenId>) => {
   const [validationError, setValidationError] = useState<string | null>(null);
+  const { hasInvalidInputs: hasInvalidFilters, reportInvalidInput } = useInvalidFilterInputs();
   const { data: tableData } = useInspectTableInDatasource(data.datasourceId ?? '', data.tableName ?? '', {
     refresh: false,
   });
+  const { data: datasource } = useGetDatasource(data.datasourceId ?? '');
   const { trigger: triggerCreate, isMutating: triggerLoading } = useCreateExperiment(data.datasourceId!, undefined, {
     swr: {
       onSuccess: async (response) => {
@@ -157,6 +174,18 @@ export const ExperimentFreqStackScreen = ({
   });
 
   const allTableFields = tableData?.fields ?? [];
+  const { datasourceId, tableName } = data;
+  const fieldSummarySource: FieldSummarySource | null =
+    datasource?.enable_field_summaries && datasourceId && tableName
+      ? {
+          getKey: (fieldName) => getInspectFieldInDatasourceKey(datasourceId, tableName, fieldName),
+          fetchSummary: (fieldName, params) => inspectFieldInDatasource(datasourceId, tableName, fieldName, params),
+        }
+      : null;
+  // Skip filters whose field is not chosen yet or is mistyped.
+  const filteredFieldNames = (data.filters ?? [])
+    .map((filter) => filter.field_name)
+    .filter((fieldName) => allTableFields.some((field) => field.field_name === fieldName));
 
   // Filter numeric and boolean fields for metrics
   const metricFields = allTableFields.filter((f) =>
@@ -171,7 +200,7 @@ export const ExperimentFreqStackScreen = ({
     .map((s) => availableStrata.find((f) => f.field_name === s.field_name))
     .filter((f): f is FieldMetadata => Boolean(f));
 
-  const nextDisabledReasons = getNextDisabledReasons(data);
+  const nextDisabledReasons = hasInvalidFilters ? [INVALID_FILTERS_REASON] : getNextDisabledReasons(data);
   const nextEnabled = nextDisabledReasons.length === 0;
   const nextTooltip = nextEnabled ? undefined : nextDisabledReasons.join('\n');
 
@@ -217,15 +246,23 @@ export const ExperimentFreqStackScreen = ({
           />
         </Card>
 
-        <Heading as="h3" size="3">
-          Filters
-        </Heading>
+        <Flex align="center" gap="3">
+          <Heading as="h3" size="3">
+            Filters
+          </Heading>
+          {fieldSummarySource && <RefreshSummariesButton source={fieldSummarySource} fieldNames={filteredFieldNames} />}
+          {datasource && <SuggestionsNote datasourceId={datasource.id} enabled={datasource.enable_field_summaries} />}
+        </Flex>
         <Card>
-          <FilterBuilder
-            availableFields={allTableFields}
-            initialFilters={data.filters ?? []}
-            onChange={(filters) => dispatch({ type: 'set-filters', filters })}
-          />
+          <FieldSummaryContext.Provider value={fieldSummarySource}>
+            <ReportInvalidInputContext.Provider value={reportInvalidInput}>
+              <FilterBuilder
+                availableFields={allTableFields}
+                initialFilters={data.filters ?? []}
+                onChange={(filters) => dispatch({ type: 'set-filters', filters })}
+              />
+            </ReportInvalidInputContext.Provider>
+          </FieldSummaryContext.Provider>
         </Card>
 
         {!data.clusterKey && data.experimentType !== 'freq_online' && (
@@ -248,7 +285,11 @@ export const ExperimentFreqStackScreen = ({
             <Heading as="h3" size="3">
               Power Analysis
             </Heading>
-            <PowerCheckSection data={data} dispatch={dispatch} />
+            <PowerCheckSection
+              data={data}
+              dispatch={dispatch}
+              disabledReason={hasInvalidFilters ? INVALID_FILTERS_REASON : undefined}
+            />
           </Flex>
         )}
       </Flex>

@@ -1,7 +1,7 @@
 'use client';
 
-import { Flex, Select, TextField } from '@radix-ui/themes';
-import { DataType, Filter } from '@/api/methods.schemas';
+import { Flex, Select } from '@radix-ui/themes';
+import { DataType, FieldSummary, Filter } from '@/api/methods.schemas';
 import {
   createDefaultValueForOperator,
   operatorToRelation,
@@ -11,14 +11,16 @@ import React, { useState } from 'react';
 import { IncludeNullButton } from '@/components/features/experiments/querybuilder/include-null-button';
 import { AddValueButton } from '@/components/features/experiments/querybuilder/add-value-button';
 import { RemoveValueButton } from '@/components/features/experiments/querybuilder/remove-value-button';
+import { StringValueInput } from '@/components/features/experiments/querybuilder/string-value-input';
 
 export interface StringFilterProps {
   filter: Filter & TypedFilter<string>;
   onChange: (filter: Filter) => void;
   dataType: DataType;
+  summary?: FieldSummary;
 }
 
-export function StringFilter({ filter, onChange, dataType }: StringFilterProps) {
+export function StringFilter({ filter, onChange, dataType, summary }: StringFilterProps) {
   // Initialize operator state based on filter configuration
   const [operator, setOperator] = useState(() => {
     if (filter.relation === 'excludes') {
@@ -105,10 +107,12 @@ export function StringFilter({ filter, onChange, dataType }: StringFilterProps) 
       <Flex direction="column" gap="1">
         {nonNullValues.map((val, idx) => (
           <Flex key={idx} gap="1" align="center">
-            <TextField.Root
-              value={val as string}
-              style={{ width: '20ch' }}
-              onChange={(e) => handleValueChange(idx, e.target.value)}
+            <StringValueInput
+              value={val}
+              onChange={(newValue) => handleValueChange(idx, newValue)}
+              summary={summary}
+              otherValues={nonNullValues.filter((_, i) => i !== idx)}
+              aria-label={`Value ${idx + 1} for ${filter.field_name}`}
             />
             {/* Keep at least one value; NULL alone is enough. */}
             {nonNullValues.length > 1 || includesNull ? (

@@ -44,6 +44,7 @@ export function AddDatasourceDialog({ organizationId }: { organizationId: string
         organization_id: organizationId,
         name: formData.name,
         dsn: buildDsn(formData),
+        enable_field_summaries: formData.enable_field_summaries,
       },
       {
         throwOnError: false,

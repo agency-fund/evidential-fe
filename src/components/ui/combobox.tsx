@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Box, Flex, Popover, ScrollArea, Text, TextField } from '@radix-ui/themes';
 import { MagnifyingGlassIcon } from '@radix-ui/react-icons';
 
@@ -75,6 +75,9 @@ export interface ComboboxProps<TOption = string, TKey extends React.Key = string
    * */
   shouldFilter?: boolean;
 
+  /** Whether any typed text is valid. If so, Enter does not select the only matching option. Defaults to false. */
+  allowFreeText?: boolean;
+
   /** The array of items to present */
   options: TOption[];
   /**
@@ -88,9 +91,15 @@ export interface ComboboxProps<TOption = string, TKey extends React.Key = string
 
   /** Whether to focus on the search box. */
   autoFocus?: boolean;
+  /** Accessible name for the input. Required when there is no visible label associated with it. */
+  'aria-label'?: string;
   placeholder?: string;
-  noMatchText?: string;
-  /** Component to display to the left side of the search box. Defaults to a magnifying glass icon. */
+  /** Text shown when no options match. Pass `null` to hide the dropdown instead. */
+  noMatchText?: string | null;
+  /**
+   * Component to display to the left side of the search box. Defaults to a magnifying glass icon. Pass `false` to
+   * omit it.
+   */
   leftSlot?: React.ReactNode;
   /** Component to display to the right side of the search box. */
   rightSlot?: React.ReactNode;
@@ -124,7 +133,11 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
   maxHeight = '200px',
   disabled = false,
   shouldFilter = true,
+  allowFreeText = false,
+  'aria-label': ariaLabel,
 }: ComboboxProps<TOption, TKey>) {
+  const listboxId = useId();
+  const getOptionId = (index: number) => `${listboxId}-option-${index}`;
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [popoverHighlightedKey, setPopoverHighlightedKey] = useState<TKey | null>(null);
   const popoverItemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -174,8 +187,8 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (disabled) return;
     if (e.key === 'Escape') {
+      // Close the dropdown but keep focus in the input, so keyboard users don't lose their place.
       setIsPopoverOpen(false);
-      (e.target as HTMLInputElement)?.blur();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
       if (!isPopoverOpen) {
@@ -191,6 +204,8 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
       e.preventDefault();
       if (popoverHighlightedIndex >= 0 && popoverHighlightedIndex < filteredOptions.length) {
         handleSelect(filteredOptions[popoverHighlightedIndex]);
+      } else if (allowFreeText) {
+        setIsPopoverOpen(false);
       } else if (filteredOptions.length === 1) {
         handleSelect(filteredOptions[0]);
       }
@@ -198,6 +213,8 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
   };
 
   const defaultLeftSlot = leftSlot ?? <MagnifyingGlassIcon height="16" width="16" />;
+  const showDropdown = isPopoverOpen && !disabled && (filteredOptions.length > 0 || noMatchText !== null);
+  const showListbox = showDropdown && filteredOptions.length > 0;
 
   const renderDropdownRow =
     dropdownRow ??
@@ -210,7 +227,8 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
         if (!disabled) setIsPopoverOpen(open);
       }}
     >
-      <Popover.Trigger>
+      {/* The input itself carries the combobox semantics, so drop the dialog-trigger ARIA that Radix adds. */}
+      <Popover.Trigger aria-haspopup={undefined} aria-expanded={undefined} aria-controls={undefined}>
         <Box
           minWidth={minWidth}
           onClick={(e) => {
@@ -221,25 +239,39 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
         >
           <TextField.Root
             placeholder={placeholder}
+            role="combobox"
+            aria-label={ariaLabel}
+            aria-autocomplete="list"
+            aria-expanded={showListbox}
+            aria-controls={showListbox ? listboxId : undefined}
+            aria-activedescendant={
+              showListbox && popoverHighlightedIndex >= 0 ? getOptionId(popoverHighlightedIndex) : undefined
+            }
             value={value}
             onChange={handleInputChange}
             onKeyDown={handleKeyDown}
             autoFocus={autoFocus}
             disabled={disabled}
             onFocus={() => !disabled && setIsPopoverOpen(true)}
+            onBlur={() => {
+              // Radix only closes a visible dropdown. Options that load later would open a hidden one.
+              if (!showDropdown) setIsPopoverOpen(false);
+            }}
             onPointerDown={() => !disabled && setIsPopoverOpen(true)}
           >
-            <TextField.Slot>{defaultLeftSlot}</TextField.Slot>
+            {defaultLeftSlot ? <TextField.Slot>{defaultLeftSlot}</TextField.Slot> : null}
             {rightSlot && <TextField.Slot>{rightSlot}</TextField.Slot>}
           </TextField.Root>
         </Box>
       </Popover.Trigger>
 
-      {isPopoverOpen && !disabled && (
+      {showDropdown && (
         <Popover.Content
           side="bottom"
           align="start"
           sideOffset={4}
+          // This is a listbox popup, not a dialog; the listbox role lives on the options container below.
+          role={undefined}
           style={{ minWidth: 'var(--radix-popover-trigger-width)', padding: 0 }}
           onOpenAutoFocus={(e) => e.preventDefault()}
           onCloseAutoFocus={(e) => e.preventDefault()}
@@ -252,12 +284,15 @@ export function Combobox<TOption = string, TKey extends React.Key = string>({
                 </Text>
               </Flex>
             ) : (
-              <Flex direction="column">
+              <Flex direction="column" role="listbox" id={listboxId} aria-label={ariaLabel}>
                 {filteredOptions.map((option, index) => {
                   const isHighlighted = index === popoverHighlightedIndex;
                   return (
                     <Box
                       key={getKeyForOption(option)}
+                      id={getOptionId(index)}
+                      role="option"
+                      aria-selected={isHighlighted}
                       ref={(el) => {
                         popoverItemRefs.current[index] = el;
                       }}

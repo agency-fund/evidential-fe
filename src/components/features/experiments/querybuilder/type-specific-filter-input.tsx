@@ -1,7 +1,7 @@
 'use client';
 
 import { Text } from '@radix-ui/themes';
-import { DataType, Filter } from '@/api/methods.schemas';
+import { DataType, FieldSummary, Filter } from '@/api/methods.schemas';
 import { BooleanFilter } from '@/components/features/experiments/querybuilder/boolean-filter-input';
 import { StringFilter } from '@/components/features/experiments/querybuilder/string-filter-input';
 import { NumericFilter } from '@/components/features/experiments/querybuilder/numeric-filter-input';
@@ -13,28 +13,67 @@ export interface TypeSpecificFilterProps {
   dataType: DataType;
   filter: Filter;
   onChange: (filter: Filter) => void;
+  summary?: FieldSummary;
+  /** Id of the hint about the field's data. */
+  'aria-describedby'?: string;
 }
 
-export function TypeSpecificFilter({ dataType, filter, onChange }: TypeSpecificFilterProps) {
+export function TypeSpecificFilter({
+  dataType,
+  filter,
+  onChange,
+  summary,
+  'aria-describedby': ariaDescribedBy,
+}: TypeSpecificFilterProps) {
   switch (dataType) {
     case 'boolean':
-      return <BooleanFilter filter={filter as TypedFilter<boolean>} onChange={onChange} />;
+      return (
+        <BooleanFilter filter={filter as TypedFilter<boolean>} onChange={onChange} aria-describedby={ariaDescribedBy} />
+      );
 
     case 'character varying':
     case 'uuid':
-      return <StringFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <StringFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          summary={summary}
+        />
+      );
 
     case 'bigint':
-      return <BigIntFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <BigIntFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'integer':
     case 'double precision':
     case 'numeric':
-      return <NumericFilter filter={filter as TypedFilter<number>} onChange={onChange} dataType={dataType} />;
+      return (
+        <NumericFilter
+          filter={filter as TypedFilter<number>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'date':
     case 'timestamp without time zone':
-      return <DateFilter filter={filter as TypedFilter<string>} onChange={onChange} dataType={dataType} />;
+      return (
+        <DateFilter
+          filter={filter as TypedFilter<string>}
+          onChange={onChange}
+          dataType={dataType}
+          aria-describedby={ariaDescribedBy}
+        />
+      );
 
     case 'json':
     case 'jsonb':

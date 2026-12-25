@@ -266,6 +266,7 @@ export const createDatasourceBody = zod.object({
 				.max(createDatasourceBodyDsnSpreadsheetUrlMax),
 		}),
 	]),
+	enable_field_summaries: zod.union([zod.boolean(), zod.null()]).optional(),
 });
 
 export const updateDatasourceBodyNameMaxOne = 100;
@@ -397,6 +398,7 @@ export const updateDatasourceBody = zod.object({
 			zod.null(),
 		])
 		.optional(),
+	enable_field_summaries: zod.union([zod.boolean(), zod.null()]).optional(),
 });
 
 export const createExperimentBodyDesignSpecExperimentNameMax = 100;
