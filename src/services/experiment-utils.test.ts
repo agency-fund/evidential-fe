@@ -5,7 +5,9 @@ import {
   getAvailableWithoutValuesN,
   isPowerAnalysisForOtherOneTimeMode,
   metricNeedsMissingValuesWarning,
+  equalArmWeights,
 } from './experiment-utils';
+import { createExperimentBodyDesignSpecArmsMin, createExperimentBodyDesignSpecArmsMax } from '@/api/admin.zod';
 
 const analysis = (metricSpec: Partial<MetricPowerAnalysis['metric_spec']>): MetricPowerAnalysis => ({
   metric_spec: { field_name: 'converted', ...metricSpec },
@@ -87,5 +89,23 @@ describe('metricNeedsMissingValuesWarning', () => {
   test('is false when every participant has a value or none do', () => {
     expect(metricNeedsMissingValuesWarning(analysis({ available_n: 1000, available_nonnull_n: 1000 }))).toBe(false);
     expect(metricNeedsMissingValuesWarning(analysis({ available_n: 1000, available_nonnull_n: 0 }))).toBe(false);
+  });
+});
+
+describe('equalArmWeights', () => {
+  test('splits 3 arms so they sum to 100', () => {
+    expect(equalArmWeights(3)).toEqual([33.4, 33.3, 33.3]);
+  });
+
+  const armCounts = Array.from(
+    { length: createExperimentBodyDesignSpecArmsMax - createExperimentBodyDesignSpecArmsMin + 1 },
+    (_, i) => createExperimentBodyDesignSpecArmsMin + i,
+  );
+
+  test.each(armCounts)('%i arms: one decimal each, sum to 100', (n) => {
+    const weights = equalArmWeights(n);
+    expect(weights).toHaveLength(n);
+    weights.forEach((w) => expect(Math.round(w * 10) / 10).toBe(w));
+    expect(weights.reduce((a, b) => a + b, 0)).toBeCloseTo(100, 9);
   });
 });

@@ -186,3 +186,14 @@ export const isBanditSpec = (
 
 export const isCmabExperiment = (experiment: GetExperimentResponse | ExperimentConfig | undefined): boolean =>
   !!experiment && isCmabSpec(experiment.design_spec);
+
+/**
+ * Equal arm weights that sum exactly to 100.
+ * Split 100% into tenths of a percent and give the leftover tenths to the first arms.
+ */
+export const equalArmWeights = (numArms: number): number[] => {
+  if (numArms <= 0) return [];
+  const base = Math.floor(1000 / numArms);
+  const leftover = 1000 - base * numArms;
+  return Array.from({ length: numArms }, (_, i) => (base + (i < leftover ? 1 : 0)) / 10);
+};

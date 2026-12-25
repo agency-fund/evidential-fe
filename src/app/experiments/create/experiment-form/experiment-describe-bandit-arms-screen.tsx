@@ -40,6 +40,7 @@ import {
   createExperimentBodyDesignSpecArmsMin as MIN_ARMS,
   createExperimentBodyDesignSpecArmsMax as MAX_ARMS,
 } from '@/api/admin.zod';
+import { equalArmWeights } from '@/services/experiment-utils';
 
 export type ExperimentDescribeBanditArmsMessage =
   | { type: 'add-arm' }
@@ -275,8 +276,8 @@ export const ExperimentDescribeBanditArmsScreen = ({
       }
     } else if (value === 'weights') {
       setShowPriors(false);
-      const equalWeight = parseFloat((100 / arms.length).toFixed(1));
-      dispatch({ type: 'set-weights', weights: arms.map(() => equalWeight) });
+      const weights = equalArmWeights(arms.length);
+      dispatch({ type: 'set-weights', weights });
       for (let i = 0; i < arms.length; i++) {
         dispatch({ type: 'update-arm', index: i, field: 'alpha_prior', value: undefined });
         dispatch({ type: 'update-arm', index: i, field: 'beta_prior', value: undefined });
