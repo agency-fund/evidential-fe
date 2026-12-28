@@ -34,3 +34,13 @@ updateNotifier: false
 overrides:
   # ESLint 9 allows vulnerable js-yaml versions.
   'js-yaml@>=4 <4.3.1': 4.3.1
+supportedArchitectures:
+  resolve:
+  - darwin-arm64
+  - darwin-x64
+  - linux-arm64
+  - linux-arm64-musl
+  - linux-x64
+  - linux-x64-musl
+  - win32-arm64
+  - win32-x64
