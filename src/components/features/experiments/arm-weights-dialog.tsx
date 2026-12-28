@@ -3,6 +3,7 @@ import { Button, Dialog, Flex, Grid, Text, TextField } from '@radix-ui/themes';
 import { Fragment, useState } from 'react';
 import { Arm } from '@/api/methods.schemas';
 import { Pencil1Icon } from '@radix-ui/react-icons';
+import { equalArmWeights } from '@/services/experiment-utils';
 
 interface ArmWeightsDialogProps {
   arms: Omit<Arm, 'arm_id'>[];
@@ -14,10 +15,9 @@ interface ArmWeightsDialogProps {
 const defaultWeights = (arms: ArmWeightsDialogProps['arms']): string[] => {
   const hasWeights = arms.some((arm) => arm.arm_weight != null);
   if (hasWeights) {
-    return arms.map((arm) => (arm.arm_weight ?? 0).toFixed(1));
+    return arms.map((arm) => String(arm.arm_weight ?? 0));
   }
-  const balancedWeight = (100 / arms.length).toFixed(1);
-  return arms.map(() => balancedWeight);
+  return equalArmWeights(arms.length).map((w) => w.toFixed(1));
 };
 
 export function ArmWeightsDialog({
@@ -47,9 +47,8 @@ export function ArmWeightsDialog({
     }
 
     const sum = numWeights.reduce((acc, w) => acc + w, 0);
-    if (Math.abs(sum - 100) >= 0.01) {
-      // Allow small floating point errors
-      setWeightsError(`Weights must sum to 100% (currently ${sum.toFixed(1)}%)`);
+    if (Math.abs(sum - 100) > 1e-9) {
+      setWeightsError(`Weights must sum to 100% (currently ${sum.toFixed(2)}%)`);
       return false;
     }
 
