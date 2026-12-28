@@ -5,7 +5,6 @@ import {
   CMABExperimentSpecExperimentType,
   DesignSpec,
   ExperimentConfig,
-  GetExperimentResponse,
   MABDwhExperimentSpec,
   MABDwhExperimentSpecExperimentType,
   MABExperimentSpec,
@@ -184,5 +183,5 @@ export const isBanditSpec = (
   spec: DesignSpec | undefined,
 ): spec is MABExperimentSpec | MABDwhExperimentSpec | CMABExperimentSpec => isMabSpec(spec) || isCmabSpec(spec);
 
-export const isCmabExperiment = (experiment: GetExperimentResponse | ExperimentConfig | undefined): boolean =>
+export const isCmabExperiment = (experiment: ExperimentConfig | undefined): boolean =>
   !!experiment && isCmabSpec(experiment.design_spec);

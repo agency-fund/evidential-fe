@@ -1,9 +1,9 @@
-import { defineConfig } from 'orval';
-import { OpenAPIObject } from 'openapi3-ts/oas30';
+import { defineConfig, OpenApiDocument } from 'orval';
 import { JSONPath } from 'jsonpath-plus';
 
 // Rewrites orvalFetch imports to use @/ instead of relative paths.
-const rewriteImports = (filenames: string[]) => {
+const rewriteImports = (...args: unknown[]) => {
+  const filenames = args[0] as string[];
   const fs = require('fs');
 
   for (const filename of filenames) {
@@ -43,7 +43,7 @@ const NAME_MAPS = new Set([
   'securitySchemes',
 ]);
 
-const removeOpenApiDocsZodCannotTreeshake = (doc: OpenAPIObject): OpenAPIObject => {
+const removeOpenApiDocsZodCannotTreeshake = (doc: OpenApiDocument): OpenApiDocument => {
   const cloned = structuredClone(doc);
   for (const path of STRIP_PATHS) {
     const matches = JSONPath({ path, json: cloned, resultType: 'all' });
@@ -77,7 +77,8 @@ export default defineConfig({
       httpClient: 'fetch',
       mode: 'tags',
       target: './src/api/methods.ts',
-      biome: true,
+      formatter: 'prettier',
+      urlEncodeParameters: true,
       override: {
         fetch: {
           includeHttpResponseReturnType: false,
@@ -106,7 +107,7 @@ export default defineConfig({
       mode: 'tags',
       target: './src/api/methods.ts',
       fileExtension: '.zod.ts',
-      biome: true,
+      formatter: 'prettier',
       override: {
         operations: {
           oidc_client_config: {

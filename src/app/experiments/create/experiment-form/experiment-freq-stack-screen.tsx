@@ -18,7 +18,7 @@ import {
   removeFieldByName,
 } from '@/app/experiments/create/experiment-form/experiment-form-helpers';
 import { getAssignableN, getPowerAnalysis } from '@/services/experiment-utils';
-import { createExperimentBody } from '@/api/admin.zod';
+import { CreateExperimentBody } from '@/api/admin.zod';
 import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 
@@ -188,7 +188,7 @@ export const ExperimentFreqStackScreen = ({
           ? data.mdePowerCheckResponse
           : data.powerCheckResponse;
 
-      createExperimentRequest = createExperimentBody.strict().parse({
+      createExperimentRequest = CreateExperimentBody.strict().parse({
         design_spec: designSpec,
         power_analyses: powerAnalyses,
         webhooks: data.selectedWebhookIds && data.selectedWebhookIds.length > 0 ? data.selectedWebhookIds : [],

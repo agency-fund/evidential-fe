@@ -17,12 +17,12 @@ import { InfoCircledIcon, PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { mutate } from 'swr';
 import {
   getListDomainSettingsKey,
-  ListDomainSettingsQueryError,
   useCreateDomainSettings,
   useDeleteDomainSettings,
   useListDomainSettings,
   useUpdateDomainSettings,
 } from '@/api/admin';
+import { ErrorType } from '@/services/orval-fetch';
 import { DomainSettingsSummary } from '@/api/methods.schemas';
 import { SectionCard } from '@/components/ui/cards/section-card';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
@@ -89,7 +89,7 @@ function DomainSettingsRow({ domainSettings }: DomainSettingsRowProps) {
 
 interface DomainSettingsItemsProps {
   isLoading: boolean;
-  listError: ListDomainSettingsQueryError | undefined;
+  listError: ErrorType<unknown> | undefined;
   domains: DomainSettingsSummary[];
 }
 

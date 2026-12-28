@@ -21,7 +21,7 @@
 | Framework                | NextJS (client only), TypeScript                                                                                              |
 | UI Components            | [Radix UI](https://www.radix-ui.com/)                                                                                         |
 | API Client               | [SWR](https://swr.vercel.app/), [Orval](https://github.com/orval-labs/orval), [custom fetcher](./src/services/orval-fetch.ts) |
-| Code Formatting          | The Orval-generated code in src/api is formatted with biome. Use prettier for the rest.                                       |
+| Code Formatting          | Prettier, including the Orval-generated code in src/api.                                                                      |
 | Documentation Formatting | mdformat                                                                                                                      |
 
 Most of the UI was generated using [Aider](https://aider.chat/) and Anthropic Claude.

@@ -2,7 +2,7 @@ import {
   BanditExperimentAnalysisResponse,
   ExperimentAnalysisResponse,
   FreqExperimentAnalysisResponse,
-  GetExperimentResponse,
+  ExperimentConfig,
   MetricAnalysis,
 } from '@/api/methods.schemas';
 import {
@@ -83,7 +83,7 @@ export const isBanditAnalysis = (
  * @returns obj with alpha & power values in [0,1] from the exp design. Values are undefined if not a frequentist experiment.
  */
 export const getAlphaAndPower = (
-  experiment: GetExperimentResponse | undefined,
+  experiment: ExperimentConfig | undefined,
 ): { alpha: number | undefined; power: number | undefined } => {
   if (!isFrequentistSpec(experiment?.design_spec)) return { alpha: undefined, power: undefined };
   return {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { callerIdentityResponse } from '@/api/admin.zod';
+import { CallerIdentityResponse } from '@/api/admin.zod';
 import type { SessionTokenStored } from '@/providers/use-auth-storage';
 import { API_BASE_URL, SUPPORT_EMAIL } from '@/services/constants';
 import { exchangeCodeForTokens, generatePkceLoginInfo } from '@/services/pkce';
@@ -66,7 +66,7 @@ async function exchangeCallback(callback: LoginCallback): Promise<LoginResult> {
       return { status: 'error', message: `Please contact ${SUPPORT_EMAIL} for access.` };
     }
     if (!response.ok) throw new Error(`Checking caller identity failed with status ${response.status}.`);
-    const identity = callerIdentityResponse.parse(await response.json());
+    const identity = CallerIdentityResponse.parse(await response.json());
     return {
       status: 'success',
       session: { sessionToken: tokens.session_token, email: identity.email, isPrivileged: identity.is_privileged },

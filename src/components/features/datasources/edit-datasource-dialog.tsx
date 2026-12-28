@@ -459,7 +459,7 @@ export const EditDatasourceDialog = ({
                   onProjectIdFound={(projectId) => setFormData((prev) => ({ ...prev, project_id: projectId }))}
                   placeholder={formData.credentials_json.type === 'hidden' ? '(hidden)' : undefined}
                   required={formData.credentials_json.type !== 'hidden'}
-                  value={formData.credentials_json.type === 'hidden' ? '' : formData.credentials_json.content}
+                  value={'content' in formData.credentials_json ? formData.credentials_json.content : ''}
                 />
               </>
             )}

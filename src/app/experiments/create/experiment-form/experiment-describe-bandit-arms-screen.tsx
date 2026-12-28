@@ -37,8 +37,8 @@ import { BanditArm, PriorType } from '@/app/experiments/create/experiment-form/e
 import { ArmWeightsDialog } from '@/components/features/experiments/arm-weights-dialog';
 import { useState } from 'react';
 import {
-  createExperimentBodyDesignSpecArmsMin as MIN_ARMS,
-  createExperimentBodyDesignSpecArmsMax as MAX_ARMS,
+  createExperimentBodyDesignSpecOneOneArmsMin as MIN_ARMS,
+  createExperimentBodyDesignSpecOneOneArmsMax as MAX_ARMS,
 } from '@/api/admin.zod';
 
 export type ExperimentDescribeBanditArmsMessage =

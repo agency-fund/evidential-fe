@@ -1,6 +1,12 @@
-import { authCallbackResponse, oidcClientConfigResponse } from '@/api/auth.zod';
-import type { CallbackResponse, OidcClientConfigResponse } from '@/api/methods.schemas';
+import {
+  AuthCallbackResponse as authCallbackResponseSchema,
+  OidcClientConfigResponse as oidcClientConfigResponseSchema,
+} from '@/api/auth.zod';
+import type { z } from 'zod';
 import { OIDC_BASE_URL } from '@/services/constants';
+
+type CallbackResponse = z.infer<typeof authCallbackResponseSchema>;
+type OidcClientConfigResponse = z.infer<typeof oidcClientConfigResponseSchema>;
 
 // The browser navigates to the authorization endpoint, so its scheme is an allowlist rather than a format check: a
 // javascript: URL would run in our origin. Plain http is tolerated only for local development identity providers.
@@ -44,7 +50,7 @@ const fetchOidcClientConfig = async (): Promise<OidcClientConfigResponse> => {
   if (!response.ok) {
     throw new Error(`Fetching the login configuration failed with status ${response.status}.`);
   }
-  return oidcClientConfigResponse.parse(await response.json());
+  return oidcClientConfigResponseSchema.parse(await response.json());
 };
 
 /**
@@ -95,5 +101,5 @@ export async function exchangeCodeForTokens(
   if (!response.ok) {
     throw new Error(`Exchanging the login code failed with status ${response.status}.`);
   }
-  return authCallbackResponse.parse(await response.json());
+  return authCallbackResponseSchema.parse(await response.json());
 }
