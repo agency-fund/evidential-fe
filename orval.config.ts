@@ -1,22 +1,6 @@
 import { defineConfig, OpenApiDocument } from 'orval';
 import { JSONPath } from 'jsonpath-plus';
 
-// Rewrites orvalFetch imports to use @/ instead of relative paths.
-const rewriteImports = (...args: unknown[]) => {
-  const filenames = args[0] as string[];
-  const fs = require('fs');
-
-  for (const filename of filenames) {
-    const content = fs.readFileSync(filename, 'utf8');
-    if (!content.includes('orvalFetch')) {
-      continue;
-    }
-    const updated = content.replace(/["'][.][.][/]services[/]orval-fetch['"]/g, '"@/services/orval-fetch"');
-    fs.writeFileSync(filename, updated, 'utf8');
-    console.log(`Updated custom fetcher import in ${filename}`);
-  }
-};
-
 // JSONPath expressions matching OpenAPI documentation fields anywhere in the spec.
 const STRIP_PATHS: ReadonlyArray<string> = [
   '$..description',
@@ -69,12 +53,8 @@ export default defineConfig({
         transformer: removeOpenApiDocsZodCannotTreeshake,
       },
     },
-    hooks: {
-      afterAllFilesWrite: [rewriteImports],
-    },
     output: {
       client: 'swr',
-      httpClient: 'fetch',
       mode: 'tags',
       target: './src/api/methods.ts',
       formatter: 'prettier',
@@ -84,7 +64,7 @@ export default defineConfig({
           includeHttpResponseReturnType: false,
         },
         mutator: {
-          path: './src/services/orval-fetch.ts',
+          path: '@/services/orval-fetch',
           name: 'orvalFetch',
         },
       },
@@ -103,7 +83,6 @@ export default defineConfig({
     },
     output: {
       client: 'zod',
-      httpClient: 'fetch',
       mode: 'tags',
       target: './src/api/methods.ts',
       fileExtension: '.zod.ts',
