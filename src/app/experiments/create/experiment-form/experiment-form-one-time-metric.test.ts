@@ -73,11 +73,11 @@ describe('convertToFrequentistDesignSpec', () => {
     expect(primarySpec(formData())?.use_one_time_metric).toBe(false);
   });
 
-  test('never sends it on secondary metrics', () => {
+  test('never turns it on for secondary metrics', () => {
     const spec = convertToFrequentistDesignSpec(formData({ useOneTimeMetric: true, secondaryMetrics: [otherMetric] }));
     const secondary = spec.metrics.find((m) => m.field_name === otherMetric.metric.field_name);
     expect(secondary).toBeDefined();
-    expect(secondary).not.toHaveProperty('use_one_time_metric');
+    expect(secondary?.use_one_time_metric).toBe(false);
   });
 });
 

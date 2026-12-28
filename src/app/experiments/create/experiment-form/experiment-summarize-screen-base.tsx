@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { Callout, Flex } from '@radix-ui/themes';
 import { InfoCircledIcon } from '@radix-ui/react-icons';
 import { useCommitExperiment } from '@/api/admin';
-import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { NavigationButtons } from '@/components/features/experiments/navigation-buttons';
 import {
@@ -30,7 +29,7 @@ interface ExperimentsSummarizeScreenBaseProps {
   data: ExperimentFormData;
   navigatePrev: () => void;
   navigateTo: (screenId: ExperimentScreenId) => void;
-  onCommitError: (response: ErrorType<unknown>) => void;
+  onCommitError: (response: Error) => void;
   infoCalloutText: React.ReactNode;
   editTargets: EditTargets;
   frequentistInfo?: Pick<ExperimentConfirmationDisplayProps, 'metrics'>;
@@ -55,7 +54,7 @@ export function ExperimentsSummarizeScreenBase({
       onSuccess: () => {
         router.push('/experiments');
       },
-      onError: async (response: ErrorType<unknown>) => {
+      onError: async (response: Error) => {
         onCommitError(response);
       },
     },

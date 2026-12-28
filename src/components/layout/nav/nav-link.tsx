@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { Box, Flex, Text, Tooltip } from '@radix-ui/themes';
+import { AccessibleIcon, Box, Flex, Text, Tooltip } from '@radix-ui/themes';
 import * as NavigationMenu from '@radix-ui/react-navigation-menu';
-import { AccessibleIcon } from '@radix-ui/react-accessible-icon';
 import { transitions } from '@/services/transitions';
 
 export interface NavLinkProps {

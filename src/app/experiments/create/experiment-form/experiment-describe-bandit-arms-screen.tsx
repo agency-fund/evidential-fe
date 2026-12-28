@@ -29,7 +29,6 @@ import {
   describeDesignSpecError,
 } from '@/app/experiments/create/experiment-form/experiment-form-helpers';
 import { CreateExperimentRequest, CreateExperimentResponse } from '@/api/methods.schemas';
-import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 import { isUsableDatasource } from '@/services/genapi-helpers';
 import { XSpinner } from '@/components/ui/x-spinner';
@@ -37,8 +36,8 @@ import { BanditArm, PriorType } from '@/app/experiments/create/experiment-form/e
 import { ArmWeightsDialog } from '@/components/features/experiments/arm-weights-dialog';
 import { useState } from 'react';
 import {
-  createExperimentBodyDesignSpecArmsMin as MIN_ARMS,
-  createExperimentBodyDesignSpecArmsMax as MAX_ARMS,
+  createExperimentBodyDesignSpecOneOneArmsMin as MIN_ARMS,
+  createExperimentBodyDesignSpecOneOneArmsMax as MAX_ARMS,
 } from '@/api/admin.zod';
 
 export type ExperimentDescribeBanditArmsMessage =
@@ -47,7 +46,7 @@ export type ExperimentDescribeBanditArmsMessage =
   | { type: 'update-arm'; index: number; field: keyof BanditArm; value: string | number | undefined }
   | { type: 'set-weights'; weights: number[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
-  | { type: 'set-create-error'; response: ErrorType<unknown> | undefined }
+  | { type: 'set-create-error'; response: Error | undefined }
   | { type: 'set-datasource-id'; datasourceId: string };
 
 interface ArmCardProps {
@@ -227,7 +226,7 @@ export const ExperimentDescribeBanditArmsScreen = ({
         dispatch({ type: 'set-create-response', response });
         navigateNext();
       },
-      onError: async (response: ErrorType<unknown>) => {
+      onError: async (response: Error) => {
         dispatch({ type: 'set-create-error', response });
       },
     },

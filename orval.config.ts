@@ -1,21 +1,5 @@
-import { defineConfig } from 'orval';
-import { OpenAPIObject } from 'openapi3-ts/oas30';
+import { defineConfig, OpenApiDocument } from 'orval';
 import { JSONPath } from 'jsonpath-plus';
-
-// Rewrites orvalFetch imports to use @/ instead of relative paths.
-const rewriteImports = (filenames: string[]) => {
-  const fs = require('fs');
-
-  for (const filename of filenames) {
-    const content = fs.readFileSync(filename, 'utf8');
-    if (!content.includes('orvalFetch')) {
-      continue;
-    }
-    const updated = content.replace(/["'][.][.][/]services[/]orval-fetch['"]/g, '"@/services/orval-fetch"');
-    fs.writeFileSync(filename, updated, 'utf8');
-    console.log(`Updated custom fetcher import in ${filename}`);
-  }
-};
 
 // JSONPath expressions matching OpenAPI documentation fields anywhere in the spec.
 const STRIP_PATHS: ReadonlyArray<string> = [
@@ -43,7 +27,7 @@ const NAME_MAPS = new Set([
   'securitySchemes',
 ]);
 
-const removeOpenApiDocsZodCannotTreeshake = (doc: OpenAPIObject): OpenAPIObject => {
+const removeOpenApiDocsZodCannotTreeshake = (doc: OpenApiDocument): OpenApiDocument => {
   const cloned = structuredClone(doc);
   for (const path of STRIP_PATHS) {
     const matches = JSONPath({ path, json: cloned, resultType: 'all' });
@@ -69,21 +53,18 @@ export default defineConfig({
         transformer: removeOpenApiDocsZodCannotTreeshake,
       },
     },
-    hooks: {
-      afterAllFilesWrite: [rewriteImports],
-    },
     output: {
       client: 'swr',
-      httpClient: 'fetch',
       mode: 'tags',
       target: './src/api/methods.ts',
-      biome: true,
+      formatter: 'prettier',
+      urlEncodeParameters: true,
       override: {
         fetch: {
           includeHttpResponseReturnType: false,
         },
         mutator: {
-          path: './src/services/orval-fetch.ts',
+          path: '@/services/orval-fetch',
           name: 'orvalFetch',
         },
       },
@@ -102,11 +83,10 @@ export default defineConfig({
     },
     output: {
       client: 'zod',
-      httpClient: 'fetch',
       mode: 'tags',
       target: './src/api/methods.ts',
       fileExtension: '.zod.ts',
-      biome: true,
+      formatter: 'prettier',
       override: {
         operations: {
           oidc_client_config: {

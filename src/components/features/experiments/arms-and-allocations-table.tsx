@@ -1,5 +1,5 @@
 import { Table } from '@radix-ui/themes';
-import { Arm, AssignSummaryArmSizes } from '@/api/methods.schemas';
+import { Arm, AssignSummary } from '@/api/methods.schemas';
 import { ArmsAndAllocationsTableRow } from './arms-and-allocations-table-row';
 
 interface ArmsAndAllocationsTableProps {
@@ -7,7 +7,7 @@ interface ArmsAndAllocationsTableProps {
   experimentId: string;
   arms: Arm[];
   sampleSize: number;
-  armSizes?: AssignSummaryArmSizes;
+  armSizes?: AssignSummary['arm_sizes'];
 }
 
 export function ArmsAndAllocationsTable({

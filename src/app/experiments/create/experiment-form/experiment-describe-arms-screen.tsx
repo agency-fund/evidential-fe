@@ -4,7 +4,7 @@ import { ExperimentFormData, ExperimentScreenId } from '@/app/experiments/create
 import { Badge, Box, Button, Card, Flex, Heading, IconButton, Text, TextArea, TextField } from '@radix-ui/themes';
 import { PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { ArmWeightsDialog } from '@/components/features/experiments/arm-weights-dialog';
-import { createExperimentBodyDesignSpecArmsMin as MIN_ARMS } from '@/api/admin.zod';
+import { createExperimentBodyDesignSpecOneOneArmsMin as MIN_ARMS } from '@/api/admin.zod';
 
 export type ExperimentDescribeArmsMessage =
   | { type: 'add-arm' }

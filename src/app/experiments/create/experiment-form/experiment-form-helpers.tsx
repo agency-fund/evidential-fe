@@ -13,7 +13,7 @@ import {
   PreassignedFrequentistExperimentSpecExperimentType,
   Stratum,
 } from '@/api/methods.schemas';
-import { createExperimentBody } from '@/api/admin.zod';
+import { CreateExperimentBody } from '@/api/admin.zod';
 import { ExperimentFormData, getMabDwhTarget } from './experiment-form-types';
 import {
   isFreqExperimentType,
@@ -154,7 +154,7 @@ export function convertToFrequentistDesignSpec(data: ExperimentFormData): AnyFre
     designSpec.desired_n = data.desiredN;
   }
 
-  const spec = createExperimentBody.strict().parse({ design_spec: designSpec }).design_spec;
+  const spec = CreateExperimentBody.strict().parse({ design_spec: designSpec }).design_spec;
   if (!isFrequentistSpec(spec)) {
     throw new Error('Frequentist configuration is required.');
   }
@@ -379,7 +379,7 @@ export function convertToBanditCreateRequest(data: ExperimentFormData): CreateEx
     designSpec.autofail_outcome_value = 0;
   }
 
-  return createExperimentBody.strict().parse({
+  return CreateExperimentBody.strict().parse({
     design_spec: designSpec,
     webhooks: data.selectedWebhookIds && data.selectedWebhookIds.length > 0 ? data.selectedWebhookIds : [],
   });

@@ -12,12 +12,11 @@
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
-    "@radix-ui/react-accessible-icon": "^1.1.7",
     "@radix-ui/react-collapsible": "^1.1.12",
     "@radix-ui/react-icons": "^1.3.2",
     "@radix-ui/react-navigation-menu": "^1.2.14",
     "@radix-ui/themes": "^3.2.1",
-    "@sentry/nextjs": "10.69.0",
+    "@sentry/nextjs": "10.78.2",
     "next": "16.4.6",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -26,7 +25,6 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
-    "@biomejs/biome": "1.9.4",
     "@next/bundle-analyzer": "16.4.6",
     "@types/node": "^26.4.1",
     "@types/react": "^19.2.18",
@@ -36,8 +34,7 @@
     "eslint-config-prettier": "^10.0.2",
     "jsdom": "30.1.2",
     "jsonpath-plus": "^10.4.0",
-    "openapi3-ts": "^4.5.0",
-    "orval": "7.21.0",
+    "orval": "8.57.0",
     "prettier": "^3.6.2",
     "railway": "3.26.0",
     "typescript": "^5",

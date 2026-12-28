@@ -2,10 +2,9 @@
 
 import { ScreenProps } from '@/services/wizard/wizard-types';
 import { ExperimentFormData, ExperimentScreenId } from '@/app/experiments/create/experiment-form/experiment-form-types';
-import { ErrorType } from '@/services/orval-fetch';
 import { ExperimentsSummarizeScreenBase } from '@/app/experiments/create/experiment-form/experiment-summarize-screen-base';
 
-export type ExperimentsSummarizeBanditMessage = { type: 'set-commit-error'; response: ErrorType<unknown> };
+export type ExperimentsSummarizeBanditMessage = { type: 'set-commit-error'; response: Error };
 
 export const ExperimentsSummarizeBanditScreen = ({
   data,

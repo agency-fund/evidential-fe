@@ -6,13 +6,12 @@ import {
   ExperimentScreenId,
   isClusteredExperimentFormData,
 } from '@/app/experiments/create/experiment-form/experiment-form-types';
-import { ErrorType } from '@/services/orval-fetch';
 import { ExperimentConfirmationDisplayProps } from '@/components/features/experiments/experiment-confirmation-display';
 import { ExperimentsSummarizeScreenBase } from '@/app/experiments/create/experiment-form/experiment-summarize-screen-base';
 import { isChosenSampleSufficient, metricHasMissingValues } from '@/services/experiment-utils';
 import { useGetDatasource } from '@/api/admin';
 
-type ExperimentsSummarizeFreqScreenMessage = { type: 'set-commit-error'; response: ErrorType<unknown> };
+type ExperimentsSummarizeFreqScreenMessage = { type: 'set-commit-error'; response: Error };
 
 export const ExperimentsSummarizeFreqScreen = ({
   data,

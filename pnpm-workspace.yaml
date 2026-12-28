@@ -2,30 +2,29 @@ strictPeerDependencies: true
 saveExact: true
 # min age is in minutes for pnpm; 5d=7200
 minimumReleaseAge: 7200
-# Admitted before aging out of minimumReleaseAge; pruned automatically once they are older than the minimum.
+# Maintained by pnpm, which removes versions we no longer depend on.
 minimumReleaseAgeExclude:
-- '@types/node@26.4.1'
-- '@next/bundle-analyzer@16.4.3'
-- '@next/env@16.4.3'
-- '@next/eslint-plugin-next@16.4.3'
-- '@next/swc-darwin-arm64@16.4.3'
-- '@next/swc-darwin-x64@16.4.3'
-- '@next/swc-linux-arm64-gnu@16.4.3'
-- '@next/swc-linux-arm64-musl@16.4.3'
-- '@next/swc-linux-x64-gnu@16.4.3'
-- '@next/swc-linux-x64-musl@16.4.3'
-- '@next/swc-win32-arm64-msvc@16.4.3'
-- '@next/swc-win32-x64-msvc@16.4.3'
-- eslint-config-next@16.4.3
-- next@16.4.3
-- recharts@3.11.3
+  - '@orval/angular@8.57.0'
+  - '@orval/axios@8.57.0'
+  - '@orval/core@8.57.0'
+  - '@orval/effect@8.57.0'
+  - '@orval/fetch@8.57.0'
+  - '@orval/hono@8.57.0'
+  - '@orval/mcp@8.57.0'
+  - '@orval/mock@8.57.0'
+  - '@orval/pinia-colada@8.57.0'
+  - '@orval/query@8.57.0'
+  - '@orval/solid-start@8.57.0'
+  - '@orval/swr@8.57.0'
+  - '@orval/valibot@8.57.0'
+  - '@orval/zod@8.57.0'
+  - orval@8.57.0
 minimumReleaseAgeExcludePrune: true
 publicHoistPattern:
 - "*import-in-the-middle*"
 - "*require-in-the-middle*"
 
 allowBuilds:
-  '@biomejs/biome': true
   '@sentry/cli': true
   esbuild: true
   sharp: true
@@ -33,7 +32,5 @@ allowBuilds:
 updateNotifier: false
 
 overrides:
-  # Orval pins a vulnerable js-yaml; remove after its dependency is patched.
+  # ESLint 9 allows vulnerable js-yaml versions.
   'js-yaml@>=4 <4.3.1': 4.3.1
-  # Orval's Spectral toolchain resolves vulnerable lodash versions.
-  'lodash@<=4.17.23': 4.18.1

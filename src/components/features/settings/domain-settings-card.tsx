@@ -17,7 +17,6 @@ import { InfoCircledIcon, PlusIcon, TrashIcon } from '@radix-ui/react-icons';
 import { mutate } from 'swr';
 import {
   getListDomainSettingsKey,
-  ListDomainSettingsQueryError,
   useCreateDomainSettings,
   useDeleteDomainSettings,
   useListDomainSettings,
@@ -89,7 +88,7 @@ function DomainSettingsRow({ domainSettings }: DomainSettingsRowProps) {
 
 interface DomainSettingsItemsProps {
   isLoading: boolean;
-  listError: ListDomainSettingsQueryError | undefined;
+  listError: Error | undefined;
   domains: DomainSettingsSummary[];
 }
 
