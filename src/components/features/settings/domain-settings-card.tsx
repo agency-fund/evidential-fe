@@ -22,7 +22,6 @@ import {
   useListDomainSettings,
   useUpdateDomainSettings,
 } from '@/api/admin';
-import { ErrorType } from '@/services/orval-fetch';
 import { DomainSettingsSummary } from '@/api/methods.schemas';
 import { SectionCard } from '@/components/ui/cards/section-card';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
@@ -89,7 +88,7 @@ function DomainSettingsRow({ domainSettings }: DomainSettingsRowProps) {
 
 interface DomainSettingsItemsProps {
   isLoading: boolean;
-  listError: ErrorType<unknown> | undefined;
+  listError: Error | undefined;
   domains: DomainSettingsSummary[];
 }
 

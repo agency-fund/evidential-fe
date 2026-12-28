@@ -10,7 +10,6 @@ import {
   PowerResponse,
   PreassignedFrequentistExperimentSpecExperimentType,
 } from '@/api/methods.schemas';
-import { ErrorType } from '@/services/orval-fetch';
 import { type ExperimentType, isMabExperimentType } from '@/services/experiment-utils';
 import { type DatasourceMode } from '@/app/experiments/create/datasource-form/datasource-mode';
 
@@ -128,7 +127,7 @@ export type ExperimentFormData = {
   // Whether the user switched on one-time metric mode for the primary metric.
   useOneTimeMetric?: boolean;
   createExperimentResponse?: CreateExperimentResponse;
-  createExperimentError?: ErrorType<unknown>;
+  createExperimentError?: Error;
   // Values needed for cluster-randomized experiments
   clusterAvgClusterSize?: number;
   clusterIcc?: number;
@@ -147,7 +146,7 @@ export type ExperimentFormData = {
 
   // experiment-summarize-freq-screen (populated after createExperiment API call)
   experimentId?: string;
-  commitError?: ErrorType<unknown>;
+  commitError?: Error;
 };
 
 // All known screen IDs for the experiment form wizard. Used with screen() to type-check ids

@@ -19,7 +19,6 @@ import {
 } from '@/app/experiments/create/experiment-form/experiment-form-helpers';
 import { getAssignableN, getPowerAnalysis } from '@/services/experiment-utils';
 import { CreateExperimentBody } from '@/api/admin.zod';
-import { ErrorType } from '@/services/orval-fetch';
 import { GenericErrorCallout } from '@/components/ui/generic-error';
 
 export type ExperimentFreqStackScreenMessage =
@@ -29,7 +28,7 @@ export type ExperimentFreqStackScreenMessage =
   | { type: 'set-filters'; filters: Filter[] }
   | { type: 'set-strata'; strata: FieldMetadata[] }
   | { type: 'set-create-response'; response: CreateExperimentResponse }
-  | { type: 'set-create-error'; response: ErrorType<unknown> | undefined };
+  | { type: 'set-create-error'; response: Error | undefined };
 
 const getPrimaryAnalysisAvailableN = (data: ExperimentFormData): number | undefined => {
   if (!data.powerCheckResponse || !data.primaryMetric) return undefined;
